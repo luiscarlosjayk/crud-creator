@@ -1,0 +1,36 @@
+[jobs.check]
+command = ["cargo", "check", "--all"]
+need_stdout = false
+
+[jobs.check-all]
+command = ["cargo", "check", "--all-targets"]
+need_stdout = false
+
+[jobs.clippy]
+command = ["cargo", "clippy", "--all-targets"]
+need_stdout = false
+
+[jobs.test]
+command = ["cargo", "test", "--all"]
+need_stdout = false
+
+[jobs.doc]
+command = ["cargo", "doc", "--all", "--no-deps"]
+need_stdout = false
+
+[jobs.run]
+command = ["cargo", "run", "--bin", "website"]
+need_stdout = true
+allow_warnings = true
+
+[jobs.build]
+command = ["cargo", "build", "--all"]
+need_stdout = false
+
+[jobs.css]
+command = ["yarn", "run", "css"]
+need_stdout = false
+
+[jobs.js]
+command = ["yarn", "run", "js"]
+need_stdout = false

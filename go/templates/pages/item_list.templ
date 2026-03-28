@@ -1,0 +1,45 @@
+package pages
+
+import (
+	"github.com/crud-creator/go/internal/domain/entities"
+	"github.com/crud-creator/go/templates/layout"
+	"github.com/crud-creator/go/templates/components"
+)
+
+templ ItemList(items []*entities.Item) {
+	<!DOCTYPE html>
+	<html lang="en">
+		@layout.Head("Items")
+		<body class="bg-gray-50">
+			<div class="flex min-h-screen">
+				@components.NavMenu()
+				<main class="flex-1">
+					<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+						<div class="mb-8 flex items-center justify-between">
+							<h1 class="text-3xl font-bold text-gray-900">Items</h1>
+							<a
+								href="/items/new"
+								class="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 font-medium"
+							>
+								New Item
+							</a>
+						</div>
+
+						if len(items) == 0 {
+							<div class="rounded-lg border border-gray-200 bg-white p-12 text-center">
+								<p class="text-gray-600">No items yet. Create one to get started!</p>
+							</div>
+						} else {
+							<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+								for _, item := range items {
+									@components.ItemCard(item)
+								}
+							</div>
+						}
+					</div>
+				</main>
+			</div>
+			<script src="/assets/input.iife.js"></script>
+		</body>
+	</html>
+}

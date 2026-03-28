@@ -1,0 +1,52 @@
+use std::env;
+use tracing::debug;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Environment {
+    Local,
+    Deployed,
+}
+
+impl Environment {
+    pub fn current() -> Self {
+        match env::var("APP_ENV")
+            .unwrap_or_else(|_| "local".to_string())
+            .as_str()
+        {
+            "deployed" => Environment::Deployed,
+            _ => Environment::Local,
+        }
+    }
+
+    pub fn is_local(self) -> bool {
+        self == Environment::Local
+    }
+
+    pub fn is_deployed(self) -> bool {
+        self == Environment::Deployed
+    }
+}
+
+pub fn database_path() -> String {
+    env::var("DATABASE_PATH").unwrap_or_else(|_| "app.db".to_string())
+}
+
+pub fn app_port() -> u16 {
+    env::var("APP_PORT")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(5173)
+}
+
+pub fn is_auth_disabled() -> bool {
+    env::var("AUTH_DISABLED")
+        .map(|v| v == "true" || v == "1")
+        .unwrap_or(false)
+}
+
+pub fn setup_env() {
+    if Environment::current().is_local() {
+        debug!("Loading .env file for local development");
+        dotenvy::dotenv().ok();
+    }
+}

@@ -1,0 +1,44 @@
+package pages
+
+import (
+	"github.com/crud-creator/go/internal/domain/entities"
+	"github.com/crud-creator/go/templates/layout"
+	"github.com/crud-creator/go/templates/components"
+	"fmt"
+)
+
+templ ItemForm(item *entities.Item) {
+	<!DOCTYPE html>
+	<html lang="en">
+		@layout.Head(templ.EscapeString(map[bool]string{true: "Edit Item", false: "New Item"}[item != nil]))
+		<body class="bg-gray-50">
+			<div class="flex min-h-screen">
+				@components.NavMenu()
+				<main class="flex-1">
+					<div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+						<h1 class="mb-8 text-3xl font-bold text-gray-900">
+							if item != nil {
+								Edit Item
+							} else {
+								New Item
+							}
+						</h1>
+
+						<div class="rounded-lg border border-gray-200 bg-white p-8">
+							if item != nil {
+								<form method="PUT" action={ templ.SafeURL("/items/" + fmt.Sprint(item.ID)) }>
+									@components.ItemFormFields(item)
+								</form>
+							} else {
+								<form method="POST" action="/items">
+									@components.ItemFormFields(nil)
+								</form>
+							}
+						</div>
+					</div>
+				</main>
+			</div>
+			<script src="/assets/input.iife.js"></script>
+		</body>
+	</html>
+}

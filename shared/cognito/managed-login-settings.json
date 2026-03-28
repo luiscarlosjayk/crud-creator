@@ -1,0 +1,64 @@
+{
+  "colors": {
+    "primary": "#3b82f6",
+    "secondary": "#64748b"
+  },
+  "fonts": {
+    "buttons_text": {
+      "font_family": "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+      "font_size": "100%",
+      "font_weight": "600"
+    },
+    "body_text": {
+      "font_family": "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+      "font_size": "100%",
+      "font_weight": "400"
+    },
+    "input_label": {
+      "font_family": "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+      "font_size": "100%",
+      "font_weight": "500"
+    }
+  },
+  "page": {
+    "background_color": "#f8fafc",
+    "border_radius": "8",
+    "width": "360px"
+  },
+  "buttons": {
+    "primary_button": {
+      "background_color": "#3b82f6",
+      "border_color": "#3b82f6",
+      "border_radius": "6",
+      "border_width": "1",
+      "font_color": "#ffffff",
+      "font_size": "100%",
+      "font_weight": "600",
+      "padding": "12px 24px",
+      "shadow": "none"
+    },
+    "secondary_button": {
+      "background_color": "#ffffff",
+      "border_color": "#e2e8f0",
+      "border_radius": "6",
+      "border_width": "1",
+      "font_color": "#0f172a",
+      "font_size": "100%",
+      "font_weight": "600",
+      "padding": "12px 24px",
+      "shadow": "none"
+    }
+  },
+  "inputs": {
+    "border_radius": "6",
+    "border_width": "1",
+    "border_color": "#e2e8f0",
+    "background_color": "#ffffff",
+    "font_size": "100%",
+    "padding": "12px 16px",
+    "shadow": "none"
+  },
+  "logo": {
+    "height": "60px"
+  }
+}

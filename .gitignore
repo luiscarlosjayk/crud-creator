@@ -1,0 +1,91 @@
+# ===== Environment & Secrets =====
+.env
+.env.local
+.env.*.local
+local.env
+*.pem
+*.key
+*.crt
+secrets.json
+credentials.json
+
+# ===== Operating System =====
+.DS_Store
+.AppleDouble
+.LSOverride
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+
+# ===== IDE & Editor =====
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.iml
+.project
+.classpath
+*.launch
+.settings/
+*.sublime-workspace
+
+# ===== Logs =====
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ===== Temporary Files =====
+*.tmp
+*.temp
+*.backup
+*.bak
+.#*
+
+# ===== Database =====
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# ===== Rust =====
+target/
+Cargo.lock
+.rust-analyzer/
+
+# ===== Go =====
+# Go binaries (scoped to go/ to avoid catching cdk/bin/)
+go/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+vendor/
+
+# ===== TypeScript / Node.js =====
+node_modules/
+dist/
+build/
+out/
+.npm
+.yarn/cache
+.yarn/install-state.gz
+
+# ===== AWS CDK =====
+cdk.out/
+# CDK compiles TS to JS — ignore generated JS/d.ts but keep source files
+cdk/**/*.js
+cdk/**/*.d.ts
+cdk/**/*.js.map
+!cdk/cdk.json
+
+# ===== Shared Build Output =====
+shared/assets/styles.css
+shared/scripts/*.iife.js
+
+# ===== CI/CD =====
+.github/workflows/logs/
