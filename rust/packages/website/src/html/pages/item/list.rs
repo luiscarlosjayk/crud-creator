@@ -1,10 +1,10 @@
-use maud::html;
+use maud::{html, Markup};
 use domain::Item;
 
 pub struct ItemListPage;
 
 impl ItemListPage {
-    pub fn render(items: &[Item]) -> String {
+    pub fn render_markup(items: &[Item]) -> Markup {
         html! {
             div {
                 h1 class="text-3xl font-bold mb-6" { "Items" }
@@ -44,6 +44,10 @@ impl ItemListPage {
                     }
                 }
             }
-        }.into_string()
+        }
+    }
+
+    pub fn render(items: &[Item]) -> String {
+        Self::render_markup(items).into_string()
     }
 }

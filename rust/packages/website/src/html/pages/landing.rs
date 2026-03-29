@@ -3,7 +3,7 @@ use maud::{html, PreEscaped};
 pub struct LandingPage;
 
 impl LandingPage {
-    pub fn render() -> String {
+    pub fn render(user_email: Option<&str>, _is_auth_disabled: bool) -> String {
         html! {
             html lang="en" {
                 head {
@@ -26,7 +26,12 @@ impl LandingPage {
                             }
                             div class="flex items-center gap-4" {
                                 a href="/health" class="text-sm text-slate-400 hover:text-white transition-colors" { "Health" }
-                                a href="/auth/login" class="text-sm px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors" { "Sign In" }
+                                @if let Some(email) = user_email {
+                                    span class="text-sm text-slate-400" { (email) }
+                                    a href="/auth/logout" class="text-sm px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors" { "Sign Out" }
+                                } @else {
+                                    a href="/auth/login" class="text-sm px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors" { "Sign In" }
+                                }
                             }
                         }
 
@@ -51,7 +56,7 @@ impl LandingPage {
                                         (PreEscaped(r#"<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>"#))
                                         "Go to Dashboard"
                                     }
-                                    a href="https://github.com/crud-creator" target="_blank" class="inline-flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-medium rounded-xl transition-all" {
+                                    a href="https://github.com/luiscarlosjayk/crud-creator" target="_blank" class="inline-flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-medium rounded-xl transition-all" {
                                         "View Source"
                                         (PreEscaped(r#"<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>"#))
                                     }

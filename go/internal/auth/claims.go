@@ -39,3 +39,17 @@ func (c *UserClaims) HasGroup(group string) bool {
 	}
 	return false
 }
+
+// DisplayName returns the best display name: email > preferred_username > name > sub
+func (c *UserClaims) DisplayName() string {
+	if c.Email != "" {
+		return c.Email
+	}
+	if c.PreferredName != "" {
+		return c.PreferredName
+	}
+	if c.Name != "" {
+		return c.Name
+	}
+	return c.Sub
+}

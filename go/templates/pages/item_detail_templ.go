@@ -102,11 +102,11 @@ func ItemDetail(item *entities.Item) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("\" class=\"rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 font-medium\">Edit</a><form method=\"DELETE\" action=\"")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString("\" class=\"rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 font-medium\">Edit</a><form method=\"POST\" action=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var5 templ.SafeURL = templ.SafeURL("/items/" + fmt.Sprint(item.ID))
+		var templ_7745c5c3_Var5 templ.SafeURL = templ.SafeURL("/items/" + fmt.Sprint(item.ID) + "/delete")
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(string(templ_7745c5c3_Var5)))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

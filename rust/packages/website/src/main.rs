@@ -1,20 +1,17 @@
 use axum::{
     middleware,
-    response::{Html, IntoResponse},
-    routing::get,
     Router,
 };
 use libsql::Builder;
 use std::net::SocketAddr;
-use tower_http::{normalize_path::NormalizePathLayer, trace::TraceLayer};
+use tower_http::{normalize_path::NormalizePathLayer, services::ServeDir, trace::TraceLayer};
 use tracing::{debug, info};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use website::{
     cognito::{CognitoSettings, JwksCache},
     environment,
-    html::pages::LandingPage,
-    routes::{auth_routes, health_routes, item_routes},
+    routes::{auth_routes, health_routes, item_routes, landing_routes},
     state::AppState,
 };
 
@@ -35,19 +32,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     info!("Starting CRUD Creator application");
 
     // Load configuration
-    let db_path = environment::database_path();
     let port = environment::app_port();
     let cognito_settings = CognitoSettings::from_env();
 
-    debug!("Database path: {}", db_path);
     debug!("Server port: {}", port);
 
-    // Initialize database
-    let db = Builder::new_local(&db_path).build().await?;
-    let conn = db.connect()?;
-
-    let repository = db::repository::Repository::new(conn);
-    repository.init().await?;
+    // Initialize database (local file or remote Turso via Secrets Manager)
+    let repository = init_database().await?;
     info!("Database initialized successfully");
 
     // Initialize Cognito
@@ -83,8 +74,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = Router::new()
         .merge(auth_routes())
         .merge(item_routes())
+        .merge(landing_routes())
         .with_state(app_state.clone())
-        .route("/", get(landing_page_handler))
+        .nest_service("/assets", ServeDir::new("assets"))
         .merge(health_routes())
         .layer(middleware::from_fn_with_state(
             app_state.clone(),
@@ -105,6 +97,53 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-async fn landing_page_handler() -> impl IntoResponse {
-    Html(LandingPage::render())
+/// Initialize database: local SQLite file or remote Turso via Secrets Manager
+async fn init_database() -> Result<db::repository::Repository, Box<dyn std::error::Error>> {
+    let env = environment::Environment::current();
+
+    if env.is_local() {
+        // Local development: use local SQLite file
+        let db_path = environment::database_path();
+        debug!("Using local database: {}", db_path);
+        let db = Builder::new_local(&db_path).build().await?;
+        let conn = db.connect()?;
+        let repo = db::repository::Repository::new(conn);
+        repo.init().await?;
+        Ok(repo)
+    } else {
+        // Lambda/deployed: read credentials from Secrets Manager
+        let secret_name = std::env::var("DB_SECRET_NAME")
+            .expect("DB_SECRET_NAME must be set in deployed environments");
+
+        info!("Reading DB credentials from Secrets Manager: {}", secret_name);
+
+        let aws_config = aws_config::load_from_env().await;
+        let sm_client = aws_sdk_secretsmanager::Client::new(&aws_config);
+
+        let response = sm_client
+            .get_secret_value()
+            .secret_id(&secret_name)
+            .send()
+            .await?;
+
+        let secret_string = response.secret_string()
+            .ok_or("DB secret has no string value")?;
+
+        let secret: serde_json::Value = serde_json::from_str(secret_string)?;
+        let db_url = secret["db_url"]
+            .as_str()
+            .ok_or("db_url not found in secret")?;
+        let db_token = secret["db_token"]
+            .as_str()
+            .ok_or("db_token not found in secret")?;
+
+        info!("Connecting to remote Turso database");
+        let db = Builder::new_remote(db_url.to_string(), db_token.to_string())
+            .build()
+            .await?;
+        let conn = db.connect()?;
+        let repo = db::repository::Repository::new(conn);
+        repo.init().await?;
+        Ok(repo)
+    }
 }

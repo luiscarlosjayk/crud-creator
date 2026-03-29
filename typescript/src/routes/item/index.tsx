@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { Repository } from '../../db/repository';
 import type { OrgContext } from '../../auth/org-context';
-import type { UserClaims } from '../../auth/claims';
+import { type UserClaims, getDisplayName } from '../../auth/claims';
 import { ItemService } from '../../domain/services/item-service';
 import { List } from '../../views/pages/item/List';
 import { Detail } from '../../views/pages/item/Detail';
@@ -17,7 +17,7 @@ export function createItemRoutes(getRepo: () => Repository) {
 
     try {
       const items = await itemService.listByOrg(orgContext.organization.id);
-      return c.html(<List items={items} userEmail={userClaims?.email} />);
+      return c.html(<List items={items} userEmail={getDisplayName(userClaims)} />);
     } catch (error) {
       console.error('Error listing items:', error);
       return c.json({ error: 'Failed to list items' }, 500);
@@ -26,7 +26,7 @@ export function createItemRoutes(getRepo: () => Repository) {
 
   router.get('/new', (c) => {
     const userClaims = c.get('userClaims' as never) as UserClaims | undefined;
-    return c.html(<Form isEdit={false} userEmail={userClaims?.email} />);
+    return c.html(<Form isEdit={false} userEmail={getDisplayName(userClaims)} />);
   });
 
   router.post('/', async (c) => {
@@ -65,7 +65,7 @@ export function createItemRoutes(getRepo: () => Repository) {
         return c.json({ error: 'Item not found' }, 404);
       }
 
-      return c.html(<Detail item={item} userEmail={userClaims?.email} />);
+      return c.html(<Detail item={item} userEmail={getDisplayName(userClaims)} />);
     } catch (error) {
       console.error('Error fetching item:', error);
       return c.json({ error: 'Failed to fetch item' }, 500);
@@ -84,7 +84,7 @@ export function createItemRoutes(getRepo: () => Repository) {
         return c.json({ error: 'Item not found' }, 404);
       }
 
-      return c.html(<Form item={item} isEdit={true} userEmail={userClaims?.email} />);
+      return c.html(<Form item={item} isEdit={true} userEmail={getDisplayName(userClaims)} />);
     } catch (error) {
       console.error('Error fetching item:', error);
       return c.json({ error: 'Failed to fetch item' }, 500);

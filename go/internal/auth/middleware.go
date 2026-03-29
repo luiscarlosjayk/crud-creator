@@ -6,12 +6,15 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode"
 
+	"github.com/crud-creator/go/internal/db"
+	"github.com/crud-creator/go/internal/domain/services"
 	"github.com/golang-jwt/jwt/v5"
 )
 
 // Middleware creates a Chi middleware for JWT authentication
-func Middleware(cognitoSettings *CognitoSettings) func(next http.Handler) http.Handler {
+func Middleware(cognitoSettings *CognitoSettings, repo db.SimpleGraph) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// Public paths: exact match for specific routes, prefix match for /auth/ and /assets/
@@ -39,9 +42,23 @@ func Middleware(cognitoSettings *CognitoSettings) func(next http.Handler) http.H
 							ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 						},
 					}
+
+					// Resolve or auto-create default organization
+					orgService := services.NewOrganizationService(repo)
+					org, err := orgService.GetByCognitoGroup(r.Context(), "default")
+					if err != nil {
+						slog.Info("Default organization not found, auto-creating")
+						org, err = orgService.CreateAndReturn(r.Context(), "Default Organization")
+						if err != nil {
+							slog.Error("failed to auto-create default organization", "error", err)
+							http.Error(w, "Internal server error", http.StatusInternalServerError)
+							return
+						}
+					}
+
 					mockOrg := &OrgContext{
 						CognitoGroup:   "default",
-						OrganizationID: 1,
+						OrganizationID: org.ID,
 					}
 					ctx := ContextWithUserClaims(r.Context(), mockClaims)
 					ctx = ContextWithOrgContext(ctx, mockOrg)
@@ -69,16 +86,29 @@ func Middleware(cognitoSettings *CognitoSettings) func(next http.Handler) http.H
 				return
 			}
 
-			// Get organization from user's primary group
-			orgContext := &OrgContext{
-				CognitoGroup: claims.PrimaryGroup(),
+			// Resolve organization from user's primary Cognito group
+			cognitoGroup := claims.PrimaryGroup()
+			if cognitoGroup == "" {
+				cognitoGroup = "default"
 			}
 
-			// In a production system, you would look up the organization ID from the group
-			// For now, we'll use a placeholder that would be set by the application
-			if orgContext.CognitoGroup != "" {
-				// TODO: Implement group-to-org mapping
-				orgContext.OrganizationID = 1 // Default org
+			orgService := services.NewOrganizationService(repo)
+			org, err := orgService.GetByCognitoGroup(r.Context(), cognitoGroup)
+			if err != nil {
+				// Auto-create organization for this Cognito group
+				slog.Info("Organization for group not found, auto-creating", "group", cognitoGroup)
+				orgName := capitalize(cognitoGroup) + " Organization"
+				org, err = orgService.CreateAndReturn(r.Context(), orgName)
+				if err != nil {
+					slog.Error("failed to auto-create organization", "error", err, "group", cognitoGroup)
+					http.Error(w, "Organization not found", http.StatusInternalServerError)
+					return
+				}
+			}
+
+			orgContext := &OrgContext{
+				CognitoGroup:   cognitoGroup,
+				OrganizationID: org.ID,
 			}
 
 			// Add to request context
@@ -88,4 +118,13 @@ func Middleware(cognitoSettings *CognitoSettings) func(next http.Handler) http.H
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+func capitalize(s string) string {
+	if s == "" {
+		return s
+	}
+	runes := []rune(s)
+	runes[0] = unicode.ToUpper(runes[0])
+	return string(runes)
 }

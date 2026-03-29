@@ -39,7 +39,7 @@ templ ItemDetail(item *entities.Item) {
 								>
 									Edit
 								</a>
-								<form method="DELETE" action={ templ.SafeURL("/items/" + fmt.Sprint(item.ID)) }>
+								<form method="POST" action={ templ.SafeURL("/items/" + fmt.Sprint(item.ID) + "/delete") }>
 									<button
 										type="submit"
 										class="rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700 font-medium"

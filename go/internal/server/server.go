@@ -25,7 +25,7 @@ func NewRouter(appState *appctx.AppState) http.Handler {
 	})
 
 	// Auth middleware
-	r.Use(auth.Middleware(appState.CognitoSettings))
+	r.Use(auth.Middleware(appState.CognitoSettings, appState.Repository))
 
 	// Static files
 	fs := http.FileServer(http.Dir("./assets"))
@@ -46,8 +46,8 @@ func NewRouter(appState *appctx.AppState) http.Handler {
 	r.Get("/items/new", routes.ItemCreateHandler)
 	r.Post("/items", routes.ItemStoreHandler)
 	r.Get("/items/{id}/edit", routes.ItemEditHandler)
-	r.Put("/items/{id}", routes.ItemUpdateHandler)
-	r.Delete("/items/{id}", routes.ItemDeleteHandler)
+	r.Post("/items/{id}/edit", routes.ItemUpdateHandler)
+	r.Post("/items/{id}/delete", routes.ItemDeleteHandler)
 
 	// Item list and get - parameterized paths
 	r.Get("/items/{id}", routes.ItemGetHandler)

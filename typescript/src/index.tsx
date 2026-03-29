@@ -48,7 +48,7 @@ function getUserFromCookies(c: Context): { email: string } | null {
 
   try {
     const payload = JSON.parse(atob(match[1].split('.')[1]));
-    return { email: payload.email || payload.sub || '' };
+    return { email: payload.email || payload['cognito:username'] || payload.sub || '' };
   } catch {
     return null;
   }

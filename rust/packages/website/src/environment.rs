@@ -4,7 +4,8 @@ use tracing::debug;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Environment {
     Local,
-    Deployed,
+    Dev,
+    Prod,
 }
 
 impl Environment {
@@ -13,7 +14,9 @@ impl Environment {
             .unwrap_or_else(|_| "local".to_string())
             .as_str()
         {
-            "deployed" => Environment::Deployed,
+            "dev" => Environment::Dev,
+            "prod" => Environment::Prod,
+            "deployed" => Environment::Dev, // backwards compat
             _ => Environment::Local,
         }
     }
@@ -23,7 +26,7 @@ impl Environment {
     }
 
     pub fn is_deployed(self) -> bool {
-        self == Environment::Deployed
+        self == Environment::Dev || self == Environment::Prod
     }
 }
 
@@ -45,8 +48,11 @@ pub fn is_auth_disabled() -> bool {
 }
 
 pub fn setup_env() {
+    // Always try to load .env first — APP_ENV itself might be defined there.
+    // dotenvy won't override existing env vars and silently ignores missing files.
+    dotenvy::dotenv().ok();
+
     if Environment::current().is_local() {
-        debug!("Loading .env file for local development");
-        dotenvy::dotenv().ok();
+        debug!("Loaded .env file for local development");
     }
 }

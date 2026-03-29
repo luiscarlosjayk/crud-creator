@@ -13,6 +13,10 @@ A production-ready monorepo template for building full-stack serverless web appl
 | **Lambda** | Web Adapter | Web Adapter | Native adapter |
 | **Hot Reload** | bacon | air | tsx --watch |
 
+| Rust | Go | TypeScript |
+|:---:|:---:|:---:|
+| ![Rust flavor](docs/assets/landing-rust.png) | ![Go flavor](docs/assets/landing-go.png) | ![TypeScript flavor](docs/assets/landing-typescript.png) |
+
 ## What's Included
 
 Every flavor ships with the same architecture: a graph database on SQLite (libsql/Turso), full Cognito authentication (OAuth2, MFA, passkeys, multi-tenancy via groups), a sample "Item" CRUD entity showing the complete cycle, server-side HTML rendering with Alpine.js for interactivity, and a shared CDK stack for one-command AWS deployment.
@@ -23,7 +27,7 @@ No AWS credentials needed — each flavor runs locally with mock auth out of the
 
 ```bash
 # 1. Clone
-git clone <this-repo> my-project && cd my-project
+git clone https://github.com/luiscarlosjayk/crud-creator my-project && cd my-project
 
 # 2. Pick your flavor
 cd rust        # or: cd go | cd typescript

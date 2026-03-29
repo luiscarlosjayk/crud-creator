@@ -1,15 +1,17 @@
 use axum::{
     extract::State,
-    http::StatusCode,
-    response::IntoResponse,
+    response::{Html, IntoResponse, Redirect},
     Form,
 };
 use domain::{ItemService, ItemStatus};
-use maud::html;
 use serde::Deserialize;
 use tracing::debug;
 
-use crate::{cognito::OrgContext, state::AppState};
+use crate::{
+    cognito::OrgContext,
+    html::{layout::DashboardLayout, pages::ItemFormPage},
+    state::AppState,
+};
 
 #[derive(Debug, Deserialize)]
 pub struct CreateItemForm {
@@ -18,6 +20,15 @@ pub struct CreateItemForm {
     pub status: String,
 }
 
+/// GET /items/new — render the create form
+pub async fn new_item_form(org: OrgContext) -> impl IntoResponse {
+    let display_name = org.user_claims.display_name().to_string();
+    let content = ItemFormPage::render_create_markup();
+    let page = DashboardLayout::render("New Item", content, Some(&display_name));
+    Html(page.into_string())
+}
+
+/// POST /items — handle form submission
 pub async fn create_item(
     State(state): State<AppState>,
     org: OrgContext,
@@ -39,18 +50,13 @@ pub async fn create_item(
     )
     .await
     {
-        Ok(item) => {
-            let markup = html! {
-                div class="p-6 bg-green-50 border border-green-200 rounded" {
-                    h3 class="font-bold text-green-800" { "Item created successfully" }
-                    p { (item.name) }
-                }
-            };
-            (StatusCode::CREATED, markup).into_response()
-        }
+        Ok(_item) => Redirect::to("/items").into_response(),
         Err(e) => {
             debug!("Failed to create item: {}", e);
-            (StatusCode::INTERNAL_SERVER_ERROR, "Failed to create item").into_response()
+            let display_name = org.user_claims.display_name().to_string();
+            let content = ItemFormPage::render_create_markup();
+            let page = DashboardLayout::render("New Item - Error", content, Some(&display_name));
+            Html(page.into_string()).into_response()
         }
     }
 }

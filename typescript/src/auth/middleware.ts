@@ -83,17 +83,17 @@ export function createAuthMiddleware(repo: Repository) {
       const claims = await verifyAccessToken(token, cognitoSettings);
       c.set('userClaims', claims);
 
-      // Resolve organization from Cognito groups
+      // Resolve organization from Cognito groups (fall back to "default" if no groups)
       const orgService = new OrganizationService(repo);
       const groups = claims['cognito:groups'] || [];
+      const cognitoGroup = groups[0] || 'default';
 
-      if (groups.length === 0) {
-        throw new UnauthorizedError('User has no organization group');
-      }
-
-      const organization = await orgService.getByCognitoGroup(groups[0]);
+      let organization = await orgService.getByCognitoGroup(cognitoGroup);
       if (!organization) {
-        throw new UnauthorizedError('Organization not found');
+        // Auto-create the organization for this cognito group
+        console.log(`Organization for group '${cognitoGroup}' not found, auto-creating`);
+        const orgName = cognitoGroup.charAt(0).toUpperCase() + cognitoGroup.slice(1) + ' Organization';
+        organization = await orgService.createAndReturn({ name: orgName, cognito_group: cognitoGroup });
       }
 
       c.set('orgContext', {

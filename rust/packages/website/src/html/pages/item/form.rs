@@ -1,13 +1,13 @@
-use maud::html;
+use maud::{html, Markup};
 use domain::Item;
 
 pub struct ItemFormPage;
 
 impl ItemFormPage {
-    pub fn render_create() -> String {
+    pub fn render_create_markup() -> Markup {
         html! {
             div {
-                a href="/items" class="text-blue-500 hover:underline mb-4 inline-block" { "Back to Items" }
+                a href="/items" class="text-blue-500 hover:underline mb-4 inline-block" { "← Back to Items" }
 
                 div class="bg-white p-8 rounded-lg shadow-lg max-w-2xl" {
                     h1 class="text-3xl font-bold mb-6" { "Create New Item" }
@@ -35,18 +35,22 @@ impl ItemFormPage {
                     }
                 }
             }
-        }.into_string()
+        }
     }
 
-    pub fn render_edit(item: &Item) -> String {
+    pub fn render_create() -> String {
+        Self::render_create_markup().into_string()
+    }
+
+    pub fn render_edit_markup(item: &Item) -> Markup {
         html! {
             div {
-                a href="/items" class="text-blue-500 hover:underline mb-4 inline-block" { "Back to Items" }
+                a href="/items" class="text-blue-500 hover:underline mb-4 inline-block" { "← Back to Items" }
 
                 div class="bg-white p-8 rounded-lg shadow-lg max-w-2xl" {
                     h1 class="text-3xl font-bold mb-6" { "Edit Item" }
 
-                    form method="post" action={"/items/" (item.id)} class="space-y-6" {
+                    form method="post" action={"/items/" (item.id) "/edit"} class="space-y-6" {
                         div {
                             label for="name" class="block text-sm font-medium text-gray-700" { "Name" }
                             input type="text" id="name" name="name" value=(item.name) required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" {}
@@ -79,6 +83,10 @@ impl ItemFormPage {
                     }
                 }
             }
-        }.into_string()
+        }
+    }
+
+    pub fn render_edit(item: &Item) -> String {
+        Self::render_edit_markup(item).into_string()
     }
 }

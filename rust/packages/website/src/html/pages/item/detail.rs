@@ -1,10 +1,10 @@
-use maud::html;
+use maud::{html, Markup};
 use domain::Item;
 
 pub struct ItemDetailPage;
 
 impl ItemDetailPage {
-    pub fn render(item: &Item) -> String {
+    pub fn render_markup(item: &Item) -> Markup {
         html! {
             div {
                 a href="/items" class="text-blue-500 hover:underline mb-4 inline-block" { "Back to Items" }
@@ -46,6 +46,10 @@ impl ItemDetailPage {
                     }
                 }
             }
-        }.into_string()
+        }
+    }
+
+    pub fn render(item: &Item) -> String {
+        Self::render_markup(item).into_string()
     }
 }

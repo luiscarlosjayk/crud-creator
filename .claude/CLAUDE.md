@@ -42,6 +42,12 @@ AWS Lambda behind CloudFront. Custom domain via Route53 breaks circular dependen
 - Rust & Go: Lambda Web Adapter layer (server on port 5173)
 - TypeScript: Native Hono Lambda adapter (no layer needed)
 
+### Static Assets
+
+CSS (TailwindCSS) and JS (Alpine.js) are compiled from `shared/` sources and deployed to an S3 assets bucket. CloudFront routes `/assets/*` to S3 with caching. CDK `BucketDeployment` uploads from `shared/assets/` on deploy.
+- Local dev: Each flavor has a local `assets/` directory served via static file handler, plus Tailwind CDN as fallback
+- Deployed: Assets served from S3 via CloudFront `/assets/*` behavior
+
 ## Local Development
 
 Each flavor runs locally with `AUTH_DISABLED=true` (set in `.env.example`) so no AWS credentials are needed:
@@ -103,9 +109,19 @@ Subsequent deploys only need a single `npm run cdk:deploy`.
 7. Add entity kind to migration
 
 ### Route Registration
-In Axum (Rust): More specific routes before parameterized routes in Router.
+In Axum (Rust): More specific routes before parameterized routes in Router (e.g., `/items/new` before `/items/{id}`).
 In Chi (Go): Chi handles this correctly by design.
-In Hono (TS): More specific routes before parameterized routes.
+In Hono (TS): More specific routes before parameterized routes (e.g., `/items/new` before `/items/:id`).
+
+### CRUD Route Pattern
+All flavors use HTML forms (POST) for mutations, with server-side redirects after success:
+- `GET /items` — list page
+- `GET /items/new` — create form (must be registered BEFORE `/:id`)
+- `POST /items` — create handler → redirect to list
+- `GET /items/:id` — detail page
+- `GET /items/:id/edit` — edit form
+- `POST /items/:id/edit` — update handler → redirect to detail
+- `POST /items/:id/delete` (Rust/Go) or `DELETE /items/:id` (TS via fetch) — delete → redirect to list
 
 ### Environment Detection
 All flavors use APP_ENV (local | dev | prod):
@@ -117,11 +133,27 @@ Set `AUTH_DISABLED=true` to run without Cognito. When disabled, the middleware i
 
 ### Auth Middleware Flow (when Cognito is enabled)
 1. Public paths (exact: /, /health; prefix: /auth/*, /assets/*) pass through
-2. Extract access_token cookie (Go/TS) or Authorization header (Rust)
+2. Extract access_token from cookies (all flavors), fallback to Authorization header
 3. Validate JWT against cached JWKS
 4. On unknown kid: re-fetch JWKS and retry
 5. On expired token: attempt silent refresh via refresh_token cookie
 6. On success: inject UserClaims + OrgContext into request context
+
+### Auth Callback Cookie Flow
+On successful OAuth2 callback, all flavors set three HTTP-only cookies:
+- `access_token` (1 hour) — used by middleware for JWT validation
+- `id_token` (1 hour) — contains email, used by landing page for display name
+- `refresh_token` (30 days) — used for silent token refresh
+
+**Important**: Cognito `access_token` does NOT contain `email` — only `sub`, `username`, `cognito:groups`. The `id_token` contains `email`. All `UserClaims` fields like `email` and `username` must be optional.
+
+### Display Name Resolution
+All flavors use the same fallback chain: `email > username > cognito_username > sub`. Centralized in:
+- Rust: `UserClaims::display_name()` method
+- TypeScript: `getDisplayName()` function in `auth/claims.ts`
+
+### Organization Auto-Creation
+When a user's Cognito group has no matching organization in the database, the middleware auto-creates one. If a user has no Cognito groups, it falls back to the "default" group. This prevents "Organization not found" errors for new users.
 
 ### Public Path Matching
 Public paths use exact match for `/` and `/health`, prefix match for `/auth/` and `/assets/`. This prevents `/` from matching all paths via startsWith.

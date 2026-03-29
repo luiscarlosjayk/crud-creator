@@ -1,3 +1,4 @@
+use base64::Engine;
 use serde::{Deserialize, Serialize};
 use tracing::debug;
 
@@ -11,12 +12,13 @@ pub struct TokenRequest {
     pub redirect_uri: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct TokenResponse {
     pub access_token: String,
     pub id_token: String,
     pub token_type: String,
     pub expires_in: u64,
+    pub refresh_token: Option<String>,
 }
 
 pub struct CognitoIDPService {
@@ -45,6 +47,11 @@ impl CognitoIDPService {
         debug!("Exchanging authorization code for tokens");
 
         let client = reqwest::Client::new();
+
+        // Build Basic auth header: base64(client_id:client_secret)
+        let credentials = format!("{}:{}", self.settings.client_id, self.settings.client_secret);
+        let basic_auth = base64::engine::general_purpose::STANDARD.encode(credentials);
+
         let params = [
             ("grant_type", "authorization_code"),
             ("client_id", &self.settings.client_id),
@@ -54,13 +61,20 @@ impl CognitoIDPService {
 
         let response = client
             .post(self.settings.token_endpoint())
+            .header("Authorization", format!("Basic {}", basic_auth))
             .form(&params)
             .send()
-            .await?
-            .json::<TokenResponse>()
             .await?;
 
-        Ok(response)
+        let status = response.status();
+        if !status.is_success() {
+            let body = response.text().await.unwrap_or_default();
+            debug!("Token exchange failed with status {}: {}", status, body);
+            return Err(format!("Token exchange failed: {} {}", status, body).into());
+        }
+
+        let token_response = response.json::<TokenResponse>().await?;
+        Ok(token_response)
     }
 
     pub fn logout_url(&self, id_token_hint: Option<&str>) -> String {

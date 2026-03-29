@@ -1,34 +1,59 @@
 use axum::{
-    response::IntoResponse,
+    extract::State,
+    http::header,
+    response::{Html, IntoResponse},
     routing::get,
     Router,
 };
-use maud::html;
 
-pub fn landing_routes() -> Router {
+use crate::{
+    environment,
+    html::pages::LandingPage,
+    state::AppState,
+};
+
+pub fn landing_routes() -> Router<AppState> {
     Router::new()
         .route("/", get(landing_page))
 }
 
-async fn landing_page() -> impl IntoResponse {
-    let markup = html! {
-        html {
-            head {
-                meta charset="utf-8" {}
-                meta name="viewport" content="width=device-width, initial-scale=1" {}
-                title { "CRUD Creator" }
-                link rel="stylesheet" href="/assets/styles.css" {}
-            }
-            body {
-                div class="container mx-auto py-12" {
-                    h1 class="text-4xl font-bold mb-6" { "CRUD Creator Starter Kit" }
-                    p class="text-xl mb-4" { "Welcome to the AXUM-based CRUD starter kit" }
-                    a href="/health" class="text-blue-500 hover:underline" { "Health Check" }
-                }
-                script src="/assets/app.js" {}
-            }
-        }
-    };
+async fn landing_page(
+    State(_state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> impl IntoResponse {
+    // Try to extract user email from id_token cookie (base64 decode, no verification)
+    let user_email = extract_user_email(&headers);
+    let is_auth_disabled = environment::is_auth_disabled();
 
-    markup.into_response()
+    Html(LandingPage::render(user_email.as_deref(), is_auth_disabled))
+}
+
+/// Extract user email from id_token cookie payload (base64 decode, no crypto verification)
+fn extract_user_email(headers: &axum::http::HeaderMap) -> Option<String> {
+    let cookie_header = headers.get(header::COOKIE)?.to_str().ok()?;
+
+    let id_token = cookie_header
+        .split(';')
+        .find_map(|cookie| {
+            let cookie = cookie.trim();
+            let (key, val) = cookie.split_once('=')?;
+            if key.trim() == "id_token" {
+                Some(val.trim().to_string())
+            } else {
+                None
+            }
+        })?;
+
+    // JWT is header.payload.signature — decode the payload
+    let parts: Vec<&str> = id_token.split('.').collect();
+    if parts.len() != 3 {
+        return None;
+    }
+
+    use base64::Engine;
+    let payload_bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(parts[1])
+        .ok()?;
+    let payload: serde_json::Value = serde_json::from_slice(&payload_bytes).ok()?;
+    payload["email"].as_str().map(|s| s.to_string())
 }

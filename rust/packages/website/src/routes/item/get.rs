@@ -1,13 +1,16 @@
 use axum::{
     extract::{Path, State},
     http::StatusCode,
-    response::IntoResponse,
+    response::{Html, IntoResponse},
 };
 use domain::ItemService;
-use maud::html;
 use tracing::debug;
 
-use crate::{cognito::OrgContext, state::AppState};
+use crate::{
+    cognito::OrgContext,
+    html::{layout::DashboardLayout, pages::ItemDetailPage},
+    state::AppState,
+};
 
 pub async fn get_item(
     State(state): State<AppState>,
@@ -22,15 +25,14 @@ pub async fn get_item(
                 return (StatusCode::FORBIDDEN, "Access denied").into_response();
             }
 
-            let markup = html! {
-                div class="p-6 border rounded" {
-                    h2 class="text-2xl font-bold mb-4" { (item.name) }
-                    p class="mb-2" { "Description: " (item.description) }
-                    p class="mb-2" { "Status: " (format!("{:?}", item.status)) }
-                    p class="text-sm text-gray-500" { "Created: " (item.created_at) }
-                }
-            };
-            markup.into_response()
+            let display_name = org.user_claims.display_name().to_string();
+            let content = ItemDetailPage::render_markup(&item);
+            let page = DashboardLayout::render(
+                &format!("{} - Item", item.name),
+                content,
+                Some(&display_name),
+            );
+            Html(page.into_string()).into_response()
         }
         Err(_) => (StatusCode::NOT_FOUND, "Item not found").into_response(),
     }

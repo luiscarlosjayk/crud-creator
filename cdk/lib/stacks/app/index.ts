@@ -325,7 +325,8 @@ export class AppStack extends cdk.Stack {
                     },
                 )
                     .withLogGroup()
-                    .withManifest("app")
+                    .withManifest("packages/website")
+                    .withBinaryName("website")
                     .withSecret(dbSecret, "DB_SECRET_NAME")
                     .withBucket(mediaBucket, "MEDIA_BUCKET_NAME")
                     .withDuration(cdk.Duration.seconds(30))

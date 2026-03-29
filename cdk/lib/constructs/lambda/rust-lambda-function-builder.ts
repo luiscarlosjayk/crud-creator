@@ -46,7 +46,6 @@ export class RustLambdaFunctionBuilder extends LambdaFunctionBuilder<rustLambda.
         }
 
         this._lambda = new rustLambda.RustFunction(this, "RustFunction", {
-            functionName: this._lambdaName,
             manifestPath: this._manifestPath,
             timeout: this._duration,
             memorySize: this._memorySize,

@@ -1,13 +1,14 @@
 use axum::{
     extract::{Path, State},
     http::StatusCode,
-    response::IntoResponse,
+    response::{IntoResponse, Redirect},
 };
 use domain::ItemService;
 use tracing::debug;
 
 use crate::{cognito::OrgContext, state::AppState};
 
+/// POST /items/{id}/delete — delete an item and redirect to list
 pub async fn delete_item(
     State(state): State<AppState>,
     org: OrgContext,
@@ -22,7 +23,7 @@ pub async fn delete_item(
             }
 
             match ItemService::delete(&state.repository, id).await {
-                Ok(_) => (StatusCode::NO_CONTENT, "").into_response(),
+                Ok(_) => Redirect::to("/items").into_response(),
                 Err(e) => {
                     debug!("Failed to delete item: {}", e);
                     (StatusCode::INTERNAL_SERVER_ERROR, "Failed to delete item").into_response()
