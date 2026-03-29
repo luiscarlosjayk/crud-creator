@@ -1,4 +1,5 @@
 import * as cdk from "aws-cdk-lib";
+import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as nodejsLambda from "aws-cdk-lib/aws-lambda-nodejs";
 import * as s3deploy from "aws-cdk-lib/aws-s3-deployment";
 import * as fs from "node:fs";
@@ -366,8 +367,24 @@ export class AppStack extends cdk.Stack {
                     },
                 )
                     .withLogGroup()
-                    .withEntry("app")
-                    .withModuleDir("app")
+                    .withEntry("cmd/server")
+                    .withModuleDir("")
+                    .withBundling({
+                        forcedDockerBundling: true,
+                        cgoEnabled: true,
+                        // Custom image with gcc-aarch64-linux-gnu pre-installed for arm64 CGO cross-compilation
+                        dockerImage: cdk.DockerImage.fromBuild(
+                            nodePath.join(__dirname, "..", "..", "constructs", "lambda"),
+                            { file: "go-bundling.Dockerfile" },
+                        ),
+                        environment: {
+                            CGO_ENABLED: "1",
+                            GOOS: "linux",
+                            GOARCH: "arm64",
+                            CC: "gcc",
+                        },
+                    })
+                    .withRuntime(lambda.Runtime.PROVIDED_AL2023)
                     .withSecret(dbSecret, "DB_SECRET_NAME")
                     .withBucket(mediaBucket, "MEDIA_BUCKET_NAME")
                     .withDuration(cdk.Duration.seconds(30))

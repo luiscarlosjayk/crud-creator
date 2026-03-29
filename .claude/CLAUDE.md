@@ -150,6 +150,7 @@ On successful OAuth2 callback, all flavors set three HTTP-only cookies:
 ### Display Name Resolution
 All flavors use the same fallback chain: `email > username > cognito_username > sub`. Centralized in:
 - Rust: `UserClaims::display_name()` method
+- Go: `UserClaims.DisplayName()` method
 - TypeScript: `getDisplayName()` function in `auth/claims.ts`
 
 ### Organization Auto-Creation
@@ -166,9 +167,14 @@ Public paths use exact match for `/` and `/health`, prefix match for `/auth/` an
 - Maud feature: `axum` (NOT `actix-web`)
 
 ### Go
-- `go-libsql` requires CGO_ENABLED=1
+- `go-libsql` requires CGO_ENABLED=1 — this means dynamic glibc linking
+- CGO + glibc constraint: Lambda build image must use Amazon Linux 2023, runtime must be `PROVIDED_AL2023`. Do NOT use Debian/Ubuntu build images (glibc mismatch crashes the binary).
+- Docker bundling via `cdk/lib/constructs/lambda/go-bundling.Dockerfile` (Amazon Linux 2023 base)
 - `templ generate` must run before `go build`
 - Air config auto-runs templ generate on file changes
+- `COGNITO_DOMAIN` is the full URL (e.g., `https://auth.example.com`) — do not construct it from parts
+- Lambda reads DB credentials from Secrets Manager via `DB_SECRET_NAME` env var (secret fields: `db_url`, `db_token`)
+- Uses `github.com/aws/aws-sdk-go-v2` for Secrets Manager access in Lambda
 
 ### TypeScript
 - Hono uses native Lambda adapter — no Lambda Web Adapter layer

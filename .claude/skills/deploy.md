@@ -36,6 +36,10 @@ Before deploying, check if a local AWS profile is already configured for this pr
 
 ## Pre-flight
 
+Check `cdk/lib/config/environments/{env}.ts` to identify the configured language. If it's `go`, remind the user that:
+- Go requires Docker for Lambda builds (CGO cross-compilation via `go-bundling.Dockerfile`)
+- The build image and runtime must both use Amazon Linux 2023 for glibc compatibility
+
 **IMPORTANT**: Before spawning the agent, warn the user:
 
 > This will deploy to AWS environment **{env}**. This creates/updates real AWS resources (Lambda, CloudFront, Cognito, S3, etc.) which may incur costs. Continue?

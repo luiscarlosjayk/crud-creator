@@ -63,8 +63,8 @@ func (c *JwksCache) Refresh() (*JWKS, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	jwksURL := c.issuer + "/.well-known/jwks.json"
-	resp, err := http.Get(jwksURL)
+	// issuer is already the full JWKS URI
+	resp, err := http.Get(c.issuer)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch JWKS: %w", err)
 	}

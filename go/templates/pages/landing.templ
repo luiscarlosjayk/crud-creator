@@ -4,7 +4,7 @@ import (
 	"github.com/crud-creator/go/templates/layout"
 )
 
-templ Landing() {
+templ Landing(userEmail string) {
 	<!DOCTYPE html>
 	<html lang="en">
 		@layout.Head("Welcome")
@@ -21,7 +21,12 @@ templ Landing() {
 					</div>
 					<div class="flex items-center gap-4">
 						<a href="/health" class="text-sm text-slate-400 hover:text-white transition-colors">Health</a>
-						<a href="/auth/login" class="text-sm px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">Sign In</a>
+						if userEmail != "" {
+							<span class="text-sm text-slate-400">{ userEmail }</span>
+							<a href="/auth/logout" class="text-sm px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">Sign Out</a>
+						} else {
+							<a href="/auth/login" class="text-sm px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">Sign In</a>
+						}
 					</div>
 				</nav>
 

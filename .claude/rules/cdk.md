@@ -11,9 +11,18 @@ globs: ["cdk/**"]
 - Lambda builders inherit from `LambdaFunctionBuilder` base class
 
 ## Language-Specific Builders
-- **Rust**: `RustLambdaFunctionBuilder` using `cargo-lambda-cdk`. Lambda Web Adapter layer.
-- **Go**: `GoLambdaFunctionBuilder` using `@aws-cdk/aws-lambda-go-alpha`. Lambda Web Adapter layer. Docker bundling for CGO.
+- **Rust**: `RustLambdaFunctionBuilder` using `cargo-lambda-cdk`. Lambda Web Adapter layer. Runtime: `PROVIDED_AL2023`.
+- **Go**: `GoLambdaFunctionBuilder` using `@aws-cdk/aws-lambda-go-alpha`. Lambda Web Adapter layer. Runtime: `PROVIDED_AL2023`. Docker bundling via `go-bundling.Dockerfile` (Amazon Linux 2023) for CGO/glibc compatibility.
 - **TypeScript**: `NodeLambdaFunctionBuilder` using `aws-lambda-nodejs`. No Web Adapter layer.
+
+## Go CGO / glibc Compatibility
+The Go flavor uses `go-libsql` which requires CGO. CGO dynamically links against glibc, so the build environment's glibc must match the Lambda runtime's glibc. Both must use Amazon Linux 2023 (glibc 2.34):
+- Build: `go-bundling.Dockerfile` based on `public.ecr.aws/amazonlinux/amazonlinux:2023`
+- Runtime: `lambda.Runtime.PROVIDED_AL2023`
+- Do NOT use Debian/Ubuntu build images — they ship newer glibc that is incompatible with Lambda.
+
+## Function Name
+Do NOT set explicit `functionName` on Lambda builders. Let CloudFormation auto-generate names. Hardcoded names cause collisions when switching between language builders (e.g., Rust → Go) because different CDK constructs share the same stack.
 
 ## Critical: Domain Dependency
 A custom domain via Route53 is required to break the circular dependency:

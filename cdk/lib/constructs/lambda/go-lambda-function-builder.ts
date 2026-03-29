@@ -51,7 +51,6 @@ export class GoLambdaFunctionBuilder extends LambdaFunctionBuilder<goLambda.GoFu
         }
 
         this._lambda = new goLambda.GoFunction(this, `GoLambda${this._id}`, {
-            functionName: this._lambdaName,
             entry: this._entry,
             moduleDir: this._moduleDir,
             timeout: this._duration,

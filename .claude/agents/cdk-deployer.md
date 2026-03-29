@@ -69,11 +69,25 @@ Reference: https://docs.aws.amazon.com/cdk/api/v2/docs/aws-construct-library.htm
 4. **Extract outputs**:
    If deployment succeeds, parse the deploy output for stack outputs (CloudFront URL, Cognito User Pool ID, etc.)
 
+## Language-Specific Deploy Notes
+
+### Go (CGO / glibc)
+The Go flavor uses `go-libsql` which requires CGO. CGO dynamically links against glibc, so the build image's glibc must match the Lambda runtime's glibc:
+- **Build image**: Must use Amazon Linux 2023 base (`public.ecr.aws/amazonlinux/amazonlinux:2023`) via `go-bundling.Dockerfile`
+- **Lambda runtime**: Must be `PROVIDED_AL2023` (set via `.withRuntime(lambda.Runtime.PROVIDED_AL2023)`)
+- **Symptom of mismatch**: Lambda crashes at startup with `GLIBC_2.xx not found (required by /var/task/bootstrap)`
+- **Fix**: Ensure both Dockerfile base image and Lambda runtime use the same Amazon Linux version
+- Do NOT use Debian/Ubuntu-based build images (e.g., `golang:bookworm`) — their glibc is too new
+
+### Function Name Collisions
+When switching between language builders (e.g., Rust → Go → TypeScript), do NOT set explicit `functionName` on Lambda builders. Let CloudFormation auto-generate names to avoid update conflicts.
+
 ## Error Handling
 
 If deployment fails:
 - Parse the CloudFormation error events
 - Identify the root cause (resource creation failure, permission issue, circular dependency, etc.)
+- If the error is `GLIBC_x.xx not found` in Lambda logs, check the Go CGO / glibc notes above
 - Use context7 to look up relevant CDK docs for the failing construct
 - Suggest specific fixes
 - Do NOT automatically retry without user confirmation

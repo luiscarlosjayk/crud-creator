@@ -14,15 +14,17 @@ import (
 // CognitoSettings holds Cognito configuration
 type CognitoSettings struct {
 	Region       string
-	Domain       string
+	UserPoolID   string
+	Domain       string // Full URL: https://auth.example.com
 	ClientID     string
 	ClientSecret string
 	RedirectURI  string
+	LogoutURI    string
 	JwksCache    *JwksCache
 }
 
 // NewCognitoSettings creates new Cognito settings
-func NewCognitoSettings(region, domain, clientID, clientSecret, redirectURI string) (*CognitoSettings, error) {
+func NewCognitoSettings(region, userPoolID, domain, clientID, clientSecret, redirectURI, logoutURI string) (*CognitoSettings, error) {
 	authDisabled := os.Getenv("AUTH_DISABLED") == "true" || os.Getenv("AUTH_DISABLED") == "1"
 	if !authDisabled && (clientID == "" || clientSecret == "" || domain == "") {
 		return nil, fmt.Errorf("missing required Cognito configuration")
@@ -32,15 +34,18 @@ func NewCognitoSettings(region, domain, clientID, clientSecret, redirectURI stri
 		region = "us-east-1"
 	}
 
-	issuer := fmt.Sprintf("https://%s.auth.%s.amazoncognito.com", domain, region)
+	// Build JWKS URI from user pool ID
+	jwksURI := fmt.Sprintf("https://cognito-idp.%s.amazonaws.com/%s/.well-known/jwks.json", region, userPoolID)
 
 	return &CognitoSettings{
 		Region:       region,
-		Domain:       domain,
+		UserPoolID:   userPoolID,
+		Domain:       domain, // Full URL including https://
 		ClientID:     clientID,
 		ClientSecret: clientSecret,
 		RedirectURI:  redirectURI,
-		JwksCache:    NewJwksCache(issuer),
+		LogoutURI:    logoutURI,
+		JwksCache:    NewJwksCache(jwksURI),
 	}, nil
 }
 
@@ -52,14 +57,22 @@ func (c *CognitoSettings) WarmJwksCache(ctx context.Context) error {
 
 // GetAuthorizationURL returns the Cognito authorization URL
 func (c *CognitoSettings) GetAuthorizationURL(state string) string {
+	// COGNITO_DOMAIN already includes https:// (e.g., https://auth.crud-creator.luisk.dev)
 	authURL := fmt.Sprintf(
-		"https://%s.auth.%s.amazoncognito.com/oauth2/authorize?"+
-			"client_id=%s&response_type=code&scope=openid%%20email%%20profile&"+
-			"redirect_uri=%s&state=%s",
-		c.Domain, c.Region, c.ClientID,
+		"%s/oauth2/authorize?client_id=%s&response_type=code&scope=openid%%20email%%20profile&redirect_uri=%s&state=%s",
+		c.Domain, c.ClientID,
 		url.QueryEscape(c.RedirectURI), url.QueryEscape(state),
 	)
 	return authURL
+}
+
+// GetLogoutURL returns the Cognito logout URL
+func (c *CognitoSettings) GetLogoutURL() string {
+	return fmt.Sprintf(
+		"%s/logout?client_id=%s&logout_uri=%s",
+		c.Domain, c.ClientID,
+		url.QueryEscape(c.LogoutURI),
+	)
 }
 
 // TokenResponse represents the token response from Cognito
@@ -73,10 +86,8 @@ type TokenResponse struct {
 
 // ExchangeCodeForToken exchanges an authorization code for tokens
 func (c *CognitoSettings) ExchangeCodeForToken(ctx context.Context, code string) (*TokenResponse, error) {
-	tokenURL := fmt.Sprintf(
-		"https://%s.auth.%s.amazoncognito.com/oauth2/token",
-		c.Domain, c.Region,
-	)
+	// COGNITO_DOMAIN already includes https://
+	tokenURL := fmt.Sprintf("%s/oauth2/token", c.Domain)
 
 	data := url.Values{
 		"grant_type":    {"authorization_code"},

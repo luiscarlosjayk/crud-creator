@@ -66,6 +66,8 @@ func CallbackHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	isSecure := !appState.Environment.IsLocal()
+
 	// Set access token cookie
 	http.SetCookie(w, &http.Cookie{
 		Name:     "access_token",
@@ -73,7 +75,7 @@ func CallbackHandler(w http.ResponseWriter, r *http.Request) {
 		Path:     "/",
 		MaxAge:   tokenResp.ExpiresIn,
 		HttpOnly: true,
-		Secure:   !appState.Environment.IsLocal(),
+		Secure:   isSecure,
 		SameSite: http.SameSiteLaxMode,
 	})
 
@@ -85,7 +87,20 @@ func CallbackHandler(w http.ResponseWriter, r *http.Request) {
 			Path:     "/",
 			MaxAge:   tokenResp.ExpiresIn,
 			HttpOnly: true,
-			Secure:   !appState.Environment.IsLocal(),
+			Secure:   isSecure,
+			SameSite: http.SameSiteLaxMode,
+		})
+	}
+
+	// Set refresh token cookie (30 days)
+	if tokenResp.RefreshToken != "" {
+		http.SetCookie(w, &http.Cookie{
+			Name:     "refresh_token",
+			Value:    tokenResp.RefreshToken,
+			Path:     "/",
+			MaxAge:   30 * 24 * 3600, // 30 days
+			HttpOnly: true,
+			Secure:   isSecure,
 			SameSite: http.SameSiteLaxMode,
 		})
 	}
@@ -99,27 +114,29 @@ func CallbackHandler(w http.ResponseWriter, r *http.Request) {
 		HttpOnly: true,
 	})
 
-	http.Redirect(w, r, "/items", http.StatusFound)
+	http.Redirect(w, r, "/", http.StatusFound)
 }
 
-// LogoutHandler clears session and redirects to login
+// LogoutHandler clears session and redirects to Cognito logout
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {
-	// Clear cookies
-	http.SetCookie(w, &http.Cookie{
-		Name:     "access_token",
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		HttpOnly: true,
-	})
+	// Clear all auth cookies
+	for _, name := range []string{"access_token", "id_token", "refresh_token"} {
+		http.SetCookie(w, &http.Cookie{
+			Name:     name,
+			Value:    "",
+			Path:     "/",
+			MaxAge:   -1,
+			HttpOnly: true,
+		})
+	}
 
-	http.SetCookie(w, &http.Cookie{
-		Name:     "id_token",
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		HttpOnly: true,
-	})
+	// Redirect to Cognito logout if configured
+	appState := appctx.AppStateFromContext(r.Context())
+	if appState != nil && appState.CognitoSettings.LogoutURI != "" {
+		logoutURL := appState.CognitoSettings.GetLogoutURL()
+		http.Redirect(w, r, logoutURL, http.StatusFound)
+		return
+	}
 
 	http.Redirect(w, r, "/", http.StatusFound)
 }

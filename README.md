@@ -8,9 +8,9 @@ A production-ready monorepo template for building full-stack serverless web appl
 |---|---|---|---|
 | **Framework** | Axum | Chi v5 | Hono |
 | **Templating** | Maud | Templ | Hono JSX |
-| **Database** | libsql | go-libsql | @libsql/client |
+| **Database** | libsql | go-libsql (CGO) | @libsql/client |
 | **JWT** | jsonwebtoken | golang-jwt | jose |
-| **Lambda** | Web Adapter | Web Adapter | Native adapter |
+| **Lambda** | Web Adapter | Web Adapter (Docker) | Native adapter |
 | **Hot Reload** | bacon | air | tsx --watch |
 
 | Rust | Go | TypeScript |
@@ -71,6 +71,8 @@ cd cdk && npm run build && npm run cdk:deploy
 
 A Route53 hosted zone must exist before the first deploy. See [CDK & Infrastructure](docs/cdk.md) for details.
 
+> **Go flavor note**: The Go flavor uses `go-libsql` (CGO) which requires Docker for Lambda builds. The build uses an Amazon Linux 2023-based Docker image to ensure glibc compatibility with the Lambda runtime. Make sure Docker is running before deploying the Go flavor.
+
 ## Documentation
 
 Detailed guides for each part of the project:
@@ -106,7 +108,7 @@ crud-creator/
 
 **Rust** — Best for performance-critical applications. Compile-time HTML safety with Maud. Smallest Lambda cold starts. Steepest learning curve.
 
-**Go** — Best balance of simplicity and performance. Templ gives type-safe templates that compile to Go. Straightforward deployment. Great stdlib.
+**Go** — Best balance of simplicity and performance. Templ gives type-safe templates that compile to Go. Great stdlib. Note: `go-libsql` requires CGO, which means Lambda builds need Docker for glibc-compatible compilation.
 
 **TypeScript** — Fastest development velocity. Hono's JSX feels familiar to React developers. Largest ecosystem. Native Lambda support (no Web Adapter layer needed).
 

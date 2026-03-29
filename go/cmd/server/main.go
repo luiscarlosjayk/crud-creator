@@ -2,12 +2,15 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
-	"strings"
 
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	"github.com/crud-creator/go/internal/appctx"
 	"github.com/crud-creator/go/internal/auth"
 	"github.com/crud-creator/go/internal/db"
@@ -49,21 +52,14 @@ func main() {
 
 	ctx := context.Background()
 
-	// Connect to database
-	dbURL := os.Getenv("DATABASE_URL")
-	if dbURL == "" {
-		if strings.HasPrefix(env, "prod") {
-			dbURL = os.Getenv("TURSO_DATABASE_URL")
-			if dbURL == "" {
-				slog.Error("TURSO_DATABASE_URL not set in production")
-				os.Exit(1)
-			}
-		} else {
-			dbURL = "file:./app.db"
-		}
+	// Initialize database
+	dbURL, dbToken, err := resolveDBCredentials(ctx, env)
+	if err != nil {
+		slog.Error("failed to resolve DB credentials", "error", err)
+		os.Exit(1)
 	}
 
-	conn, err := db.OpenConnection(ctx, dbURL, os.Getenv("TURSO_API_TOKEN"))
+	conn, err := db.OpenConnection(ctx, dbURL, dbToken)
 	if err != nil {
 		slog.Error("failed to connect to database", "error", err)
 		os.Exit(1)
@@ -82,26 +78,39 @@ func main() {
 	// Setup Cognito
 	cognitoSettings, err := auth.NewCognitoSettings(
 		os.Getenv("COGNITO_REGION"),
+		os.Getenv("COGNITO_USER_POOL_ID"),
 		os.Getenv("COGNITO_DOMAIN"),
 		os.Getenv("COGNITO_CLIENT_ID"),
 		os.Getenv("COGNITO_CLIENT_SECRET"),
 		os.Getenv("COGNITO_REDIRECT_URI"),
+		os.Getenv("COGNITO_LOGOUT_URI"),
 	)
 	if err != nil {
-		slog.Error("failed to setup cognito", "error", err)
-		os.Exit(1)
+		authDisabled := os.Getenv("AUTH_DISABLED") == "true" || os.Getenv("AUTH_DISABLED") == "1"
+		if authDisabled {
+			slog.Warn("failed to setup cognito (auth disabled)", "error", err)
+			cognitoSettings = &auth.CognitoSettings{}
+		} else {
+			slog.Error("failed to setup cognito", "error", err)
+			os.Exit(1)
+		}
 	}
 
 	// Pre-warm JWKS cache
 	if err := cognitoSettings.WarmJwksCache(ctx); err != nil {
-		slog.Warn("failed to warm jwks cache", "error", err)
+		authDisabled := os.Getenv("AUTH_DISABLED") == "true" || os.Getenv("AUTH_DISABLED") == "1"
+		if authDisabled {
+			slog.Debug("failed to warm JWKS cache (auth disabled)", "error", err)
+		} else {
+			slog.Warn("failed to warm JWKS cache", "error", err)
+		}
 	}
 
 	// Create app state
 	appState := &appctx.AppState{
-		Repository:       repo,
-		CognitoSettings:  cognitoSettings,
-		Environment:      appctx.ParseEnvironment(env),
+		Repository:      repo,
+		CognitoSettings: cognitoSettings,
+		Environment:     appctx.ParseEnvironment(env),
 	}
 
 	// Create router
@@ -115,4 +124,50 @@ func main() {
 		slog.Error("server error", "error", err)
 		os.Exit(1)
 	}
+}
+
+// resolveDBCredentials returns DB URL and token based on environment
+func resolveDBCredentials(ctx context.Context, env string) (string, string, error) {
+	environment := appctx.ParseEnvironment(env)
+
+	if environment.IsLocal() {
+		// Local development: use local SQLite file
+		dbURL := os.Getenv("DATABASE_URL")
+		if dbURL == "" {
+			dbURL = "file:./app.db"
+		}
+		return dbURL, os.Getenv("TURSO_API_TOKEN"), nil
+	}
+
+	// Lambda/deployed: read credentials from Secrets Manager
+	secretName := os.Getenv("DB_SECRET_NAME")
+	if secretName == "" {
+		return "", "", fmt.Errorf("DB_SECRET_NAME must be set in deployed environments")
+	}
+
+	slog.Info("Reading DB credentials from Secrets Manager", "secret", secretName)
+
+	cfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		return "", "", fmt.Errorf("failed to load AWS config: %w", err)
+	}
+
+	smClient := secretsmanager.NewFromConfig(cfg)
+	result, err := smClient.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
+		SecretId: &secretName,
+	})
+	if err != nil {
+		return "", "", fmt.Errorf("failed to get secret: %w", err)
+	}
+
+	var secret struct {
+		DBURL   string `json:"db_url"`
+		DBToken string `json:"db_token"`
+	}
+	if err := json.Unmarshal([]byte(*result.SecretString), &secret); err != nil {
+		return "", "", fmt.Errorf("failed to parse secret: %w", err)
+	}
+
+	slog.Info("Connecting to remote Turso database")
+	return secret.DBURL, secret.DBToken, nil
 }
