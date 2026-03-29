@@ -5,10 +5,11 @@ import type { Item } from '../../../domain/entities/item';
 
 interface ListProps {
   items: Item[];
+  userEmail?: string;
 }
 
-export const List: FC<ListProps> = ({ items }) => (
-  <Dashboard title="Items">
+export const List: FC<ListProps> = ({ items, userEmail }) => (
+  <Dashboard title="Items" userEmail={userEmail}>
     <div class="mb-6">
       <a
         href="/items/new"

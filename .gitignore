@@ -80,6 +80,7 @@ out/
 
 # ===== AWS CDK =====
 cdk.out/
+cdk/cdk.context.json
 # CDK compiles TS to JS — ignore generated JS/d.ts but keep source files
 cdk/**/*.js
 cdk/**/*.d.ts

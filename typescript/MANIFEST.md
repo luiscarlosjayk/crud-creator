@@ -187,7 +187,7 @@ src/
 ## Scripts
 
 ```bash
-npm run dev      # Start dev server with hot reload
+npm run dev      # Start dev server with hot-reload
 npm run build    # Compile TypeScript
 npm start        # Run compiled application
 npm run css      # Build TailwindCSS

@@ -6,10 +6,11 @@ import type { Item } from '../../../domain/entities/item';
 interface FormProps {
   item?: Item;
   isEdit?: boolean;
+  userEmail?: string;
 }
 
-export const Form: FC<FormProps> = ({ item, isEdit = false }) => (
-  <Dashboard title={isEdit ? `Edit ${item?.name}` : 'New Item'}>
+export const Form: FC<FormProps> = ({ item, isEdit = false, userEmail }) => (
+  <Dashboard title={isEdit ? `Edit ${item?.name}` : 'New Item'} userEmail={userEmail}>
     <div class="max-w-2xl">
       <div class="bg-white rounded-lg shadow p-8">
         <form

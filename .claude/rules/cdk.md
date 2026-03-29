@@ -22,6 +22,14 @@ A custom domain via Route53 is required to break the circular dependency:
 - Lambda Function URL is only generated at deploy time
 The Route53 hosted zone must exist BEFORE first deploy.
 
+## Two-Stage First Deployment
+The first deploy to a new environment requires two stages because Cognito custom domains need the ACM certificate to be fully validated before they can be created:
+
+1. **Stage 1**: Deploy with `--context skipCognitoDomain=true` — creates all resources except Cognito domain, auth DNS record, and managed login branding.
+2. **Stage 2**: Deploy again without the flag — adds Cognito custom domain, Route53 auth record, and managed login branding.
+
+Subsequent deploys only need a single `npm run cdk:deploy`. The `skipCognitoDomain` context variable is checked in the stack via `this.node.tryGetContext("skipCognitoDomain")`.
+
 ## Environment Variables
 All Lambda functions receive:
 - AWS_LAMBDA_EXEC_WRAPPER=/opt/bootstrap (Rust/Go only)
@@ -37,6 +45,10 @@ All AWS resources use: `{appName}-{envName}-{resourceName}` via `getNamePrefixed
 ## Deploy Commands
 ```bash
 npm run build          # Compile TypeScript
-npm run cdk:deploy     # Deploy stack
+npm run cdk:deploy     # Deploy stack (use -- --profile <name> for specific AWS profile)
 npm run cdk:destroy    # Destroy stack
+
+# First-time deploy (two stages):
+npm run cdk:deploy -- --context skipCognitoDomain=true [--profile <aws-profile>]
+npm run cdk:deploy [-- --profile <aws-profile>]
 ```

@@ -6,6 +6,7 @@ export interface CognitoSettings {
   clientSecret: string;
   domain: string;
   redirectUri: string;
+  logoutUri: string;
   region: string;
 }
 
@@ -15,6 +16,7 @@ export function getCognitoSettings(): CognitoSettings {
   const clientSecret = process.env.COGNITO_CLIENT_SECRET || '';
   const domain = process.env.COGNITO_DOMAIN || '';
   const redirectUri = process.env.COGNITO_REDIRECT_URI || '';
+  const logoutUri = process.env.COGNITO_LOGOUT_URI || '';
   const region = process.env.AWS_REGION || 'us-east-1';
 
   const authDisabled = process.env.AUTH_DISABLED === 'true' || process.env.AUTH_DISABLED === '1';
@@ -29,6 +31,7 @@ export function getCognitoSettings(): CognitoSettings {
     clientSecret,
     domain,
     redirectUri,
+    logoutUri: logoutUri || redirectUri.replace(/\/auth\/callback$/, ''),
     region,
   };
 }
@@ -83,7 +86,7 @@ export class CognitoIDPService {
   buildLogoutUrl(idToken: string): string {
     const params = new URLSearchParams({
       client_id: this.settings.clientId,
-      logout_uri: this.settings.redirectUri,
+      logout_uri: this.settings.logoutUri,
       id_token_hint: idToken,
     });
 

@@ -17,9 +17,10 @@ globs: ["typescript/**"]
 - Lambda detection: `process.env.AWS_LAMBDA_FUNCTION_NAME`
 
 ## Database
-- Uses **@libsql/client** for Turso/SQLite
+- Uses **@libsql/client/web** for remote Turso in Lambda (pure JS, zero native deps, architecture-agnostic)
+- Falls back to **@libsql/client** (native) for local file-based SQLite (`file:./app.db`) during dev
 - Repository class implements SimpleGraph interface from `src/db/types.ts`
-- Supports both local file (`file:./app.db`) and remote Turso (`libsql://...`)
+- Lambda reads DB credentials from Secrets Manager via `DB_SECRET_NAME` env var (secret fields: `db_url`, `db_token`)
 
 ## Auth
 - JWT/JWKS validation via **jose** library (NOT the `jsonwebtoken` npm package)

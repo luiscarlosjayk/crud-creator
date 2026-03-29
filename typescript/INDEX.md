@@ -418,7 +418,7 @@ npm run check
 
 ## What You Can Do Now
 
-1. **Run locally** - Full development server with hot reload
+1. **Run locally** - Full development server with hot-reload
 2. **Deploy to Lambda** - AWS serverless deployment
 3. **Build custom features** - Extend with your own entities/services
 4. **Add middleware** - Custom logic before routes

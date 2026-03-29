@@ -56,10 +56,16 @@ Open http://localhost:5173 — you'll see the landing page, and authenticated ro
 # 1. Configure your app name, domain, and language
 $EDITOR cdk/lib/config/environments/dev.ts
 
-# 2. Set AUTH_DISABLED=false and fill in Cognito settings in .env
-# 3. Deploy
+# 2. First-time deploy (two stages — Cognito domain needs cert validated first)
+cd cdk && npm run build
+npm run cdk:deploy -- --context skipCognitoDomain=true [--profile <aws-profile>]
+npm run cdk:deploy [-- --profile <aws-profile>]
+
+# 3. Subsequent deploys (single command)
 cd cdk && npm run build && npm run cdk:deploy
 ```
+
+A Route53 hosted zone must exist before the first deploy. See [CDK & Infrastructure](docs/cdk.md) for details.
 
 ## Documentation
 
@@ -110,7 +116,7 @@ This project includes custom [Claude Code](https://claude.ai/claude-code) skills
 | `/add-entity <Name> [flavor]` | Scaffold a new CRUD entity following the Item pattern |
 | `/build-assets [flavor]` | Compile shared CSS/JS into a flavor's `assets/` directory |
 | `/fix-flavor <flavor>` | Build a flavor, auto-fix errors until it compiles clean |
-| `/deploy [env]` | Deploy to AWS via CDK (defaults to dev environment) |
+| `/deploy [env]` | Deploy to AWS via CDK (delegates to `cdk-deployer` agent) |
 | `/update-deps <target>` | Update dependencies, audit vulnerabilities, verify build |
 
 Flavor values: `rust`, `go`, `typescript`. Target values for `/update-deps`: `rust`, `go`, `typescript`, `cdk`, `all`. Skills are defined in [`.claude/skills/`](.claude/skills/).

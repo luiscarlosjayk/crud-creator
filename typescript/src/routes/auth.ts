@@ -15,7 +15,7 @@ authRoutes.get('/login', (c) => {
   setCookie(c, 'oauth_state', state, {
     maxAge: 600,
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: process.env.APP_ENV !== 'local',
     sameSite: 'Lax',
   });
 
@@ -40,7 +40,7 @@ authRoutes.get('/callback', async (c) => {
     setCookie(c, 'access_token', tokens.access_token, {
       maxAge: 3600,
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: process.env.APP_ENV !== 'local',
       sameSite: 'Lax',
     });
 
@@ -48,7 +48,7 @@ authRoutes.get('/callback', async (c) => {
       setCookie(c, 'id_token', tokens.id_token, {
         maxAge: 3600,
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: process.env.APP_ENV !== 'local',
         sameSite: 'Lax',
       });
     }
@@ -57,7 +57,7 @@ authRoutes.get('/callback', async (c) => {
       setCookie(c, 'refresh_token', tokens.refresh_token, {
         maxAge: 2592000, // 30 days
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: process.env.APP_ENV !== 'local',
         sameSite: 'Lax',
       });
     }

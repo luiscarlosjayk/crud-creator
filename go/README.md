@@ -35,7 +35,7 @@ go/
 ### Prerequisites
 - Go 1.23+
 - Templ CLI: `go install github.com/a-h/templ/cmd/templ@latest`
-- Air (hot reload): `go install github.com/cosmtrek/air@latest`
+- Air (hot-reload): `go install github.com/cosmtrek/air@latest`
 
 ### Local Setup
 

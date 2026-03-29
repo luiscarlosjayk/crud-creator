@@ -5,7 +5,7 @@ import { Construct } from "constructs";
 import * as nodePath from "node:path";
 import { LambdaFunctionBuilder } from "./lambda-function-builder.base";
 import type { Environment } from "../../types/environment";
-import { TS_APP_PATH } from "../../utils/constants";
+import { PROJECT_ROOT, TS_APP_PATH } from "../../utils/constants";
 
 export interface NodeLambdaFunctionProps {
     name: string;
@@ -16,6 +16,8 @@ export class NodeLambdaFunctionBuilder extends LambdaFunctionBuilder<nodejsLambd
     protected _entry: string;
     protected _handler: string;
     protected _bundling?: nodejsLambda.BundlingOptions;
+    protected _projectRoot: string = PROJECT_ROOT;
+    protected _depsLockFilePath?: string;
 
     constructor(scope: Construct, id: string, props: NodeLambdaFunctionProps) {
         super(scope, id, props.name, props.environment);
@@ -30,14 +32,24 @@ export class NodeLambdaFunctionBuilder extends LambdaFunctionBuilder<nodejsLambd
         return this;
     }
 
-    withEntry(path: string, basePath?: string): this {
+    withEntry(path: string, basePath?: string, fileName?: string): this {
         basePath = basePath ?? TS_APP_PATH;
-        this._entry = nodePath.join(basePath, path, "index.ts");
+        this._entry = nodePath.join(basePath, path, fileName ?? "index.ts");
         return this;
     }
 
     withBundling(bundling: nodejsLambda.BundlingOptions): this {
         this._bundling = bundling;
+        return this;
+    }
+
+    withProjectRoot(projectRoot: string): this {
+        this._projectRoot = projectRoot;
+        return this;
+    }
+
+    withDepsLockFilePath(depsLockFilePath: string): this {
+        this._depsLockFilePath = depsLockFilePath;
         return this;
     }
 
@@ -51,6 +63,8 @@ export class NodeLambdaFunctionBuilder extends LambdaFunctionBuilder<nodejsLambd
             functionName: this._lambdaName,
             handler: this._handler,
             entry: this._entry,
+            projectRoot: this._projectRoot,
+            depsLockFilePath: this._depsLockFilePath ?? nodePath.join(TS_APP_PATH, "package-lock.json"),
             timeout: this._duration,
             memorySize: this._memorySize,
             logGroup: this._logGroup,

@@ -10,6 +10,10 @@ crud-creator is a monorepo template for full-stack serverless web apps on AWS. I
 
 ```
 crud-creator/
+├── .claude/
+│   ├── agents/   # Dedicated sub-agents (e.g., cdk-deployer)
+│   ├── rules/    # Language/tool-specific rules
+│   └── skills/   # User-invocable slash commands
 ├── cdk/          # Shared AWS CDK infrastructure (TypeScript)
 ├── shared/       # Shared assets (emails, cognito branding, CSS, JS)
 ├── rust/         # Rust flavor: Axum + Maud + libsql
@@ -77,6 +81,16 @@ npm run cdk:deploy # Deploy to AWS
 npm run cdk:destroy # Destroy stack
 ```
 
+**First-time deployment requires two stages** because Cognito custom domains need the ACM certificate to be validated first:
+```bash
+# Stage 1: Deploy without Cognito domain (creates cert, infra, Lambda, CloudFront)
+npm run cdk:deploy -- --context skipCognitoDomain=true [--profile <aws-profile>]
+
+# Stage 2: Add Cognito domain, managed login branding, auth DNS record
+npm run cdk:deploy [-- --profile <aws-profile>]
+```
+Subsequent deploys only need a single `npm run cdk:deploy`.
+
 ## Key Patterns
 
 ### Adding a New Entity (any flavor)
@@ -128,6 +142,8 @@ Public paths use exact match for `/` and `/health`, prefix match for `/auth/` an
 - Hono uses native Lambda adapter — no Lambda Web Adapter layer
 - JSX configured via tsconfig.json jsxImportSource: "hono/jsx"
 - jose library for JWT (NOT jsonwebtoken npm package)
+- `@libsql/client/web` for Lambda (pure JS, no native deps) — `@libsql/client` for local dev (native SQLite)
+- Lambda reads DB credentials from Secrets Manager via `DB_SECRET_NAME` env var (secret fields: `db_url`, `db_token`)
 
 ### CDK
 - `@aws-cdk/aws-lambda-go-alpha` is experimental (breaking changes possible)
@@ -138,8 +154,8 @@ Public paths use exact match for `/` and `/health`, prefix match for `/auth/` an
 
 Environment variables (all flavors use the same set):
 - APP_ENV, APP_PORT, LOG_LEVEL
-- DATABASE_PATH (local) or DB_SECRET_NAME (Lambda)
-- COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID, COGNITO_DOMAIN
+- TURSO_CONNECTION_URL (local) or DB_SECRET_NAME (Lambda — reads `db_url`/`db_token` from Secrets Manager)
+- COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID, COGNITO_CLIENT_SECRET, COGNITO_DOMAIN
 - COGNITO_REDIRECT_URI, COGNITO_LOGOUT_URI, COGNITO_REGION
 - MEDIA_BUCKET_NAME
 
@@ -157,13 +173,17 @@ Custom skills available in this project (defined in `.claude/skills/`):
 | `/add-entity <Name> [flavor]` | Scaffold a new CRUD entity following the Item pattern (all 7 steps) |
 | `/build-assets [flavor]` | Compile shared TailwindCSS and Alpine.js into a flavor's `assets/` directory |
 | `/fix-flavor <flavor>` | Build a flavor, auto-fix errors until clean (runs in sub-agent) |
-| `/deploy [env]` | Deploy to AWS via CDK, defaults to dev (runs in sub-agent with CDK expertise) |
+| `/deploy [env]` | Deploy to AWS via CDK, defaults to dev (delegates to `cdk-deployer` agent) |
 | `/update-deps <target>` | Update dependencies to latest, audit for vulnerabilities, verify build (runs in sub-agent) |
 
 Flavor values: `rust`, `go`, `typescript`. Target values for `/update-deps`: `rust`, `go`, `typescript`, `cdk`, `all`.
 
-### Sub-agent patterns
+### Agents and sub-agent patterns
 
+Dedicated agents live in `.claude/agents/`:
+- **`cdk-deployer`** — Handles CDK deployments on `model: sonnet` (cheaper than opus for CLI tasks). Used by the `/deploy` skill and can also be launched directly.
+
+Sub-agent patterns:
 - `/fix-flavor` and `/deploy` use sub-agents to protect the main conversation from verbose build/deploy output. Only a concise summary is returned.
 - When working across multiple flavors (e.g., adding an entity to all three), launch parallel agents per flavor using `isolation: "worktree"` for independent work.
 - Use the `Explore` agent for cross-flavor searches (e.g., "how does auth work across all flavors").

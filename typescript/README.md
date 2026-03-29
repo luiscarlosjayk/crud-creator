@@ -207,7 +207,7 @@ Set these on your Lambda function:
 
 | Command | Purpose |
 |---------|---------|
-| `npm run dev` | Start dev server with hot reload |
+| `npm run dev` | Start dev server with hot-reload |
 | `npm run build` | Compile TypeScript to `dist/` |
 | `npm start` | Run compiled application |
 | `npm run css` | Build TailwindCSS |

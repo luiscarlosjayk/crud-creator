@@ -1,21 +1,23 @@
 import { Hono } from 'hono';
 import type { Repository } from '../../db/repository';
 import type { OrgContext } from '../../auth/org-context';
+import type { UserClaims } from '../../auth/claims';
 import { ItemService } from '../../domain/services/item-service';
 import { List } from '../../views/pages/item/List';
 import { Detail } from '../../views/pages/item/Detail';
 import { Form } from '../../views/pages/item/Form';
 
-export function createItemRoutes(repo: Repository) {
+export function createItemRoutes(getRepo: () => Repository) {
   const router = new Hono();
 
   router.get('/', async (c) => {
     const orgContext = c.get('orgContext' as never) as OrgContext;
-    const itemService = new ItemService(repo);
+    const userClaims = c.get('userClaims' as never) as UserClaims | undefined;
+    const itemService = new ItemService(getRepo());
 
     try {
       const items = await itemService.listByOrg(orgContext.organization.id);
-      return c.html(<List items={items} />);
+      return c.html(<List items={items} userEmail={userClaims?.email} />);
     } catch (error) {
       console.error('Error listing items:', error);
       return c.json({ error: 'Failed to list items' }, 500);
@@ -23,12 +25,13 @@ export function createItemRoutes(repo: Repository) {
   });
 
   router.get('/new', (c) => {
-    return c.html(<Form isEdit={false} />);
+    const userClaims = c.get('userClaims' as never) as UserClaims | undefined;
+    return c.html(<Form isEdit={false} userEmail={userClaims?.email} />);
   });
 
   router.post('/', async (c) => {
     const orgContext = c.get('orgContext' as never) as OrgContext;
-    const itemService = new ItemService(repo);
+    const itemService = new ItemService(getRepo());
 
     try {
       const formData = await c.req.formData();
@@ -51,8 +54,9 @@ export function createItemRoutes(repo: Repository) {
   });
 
   router.get('/:id', async (c) => {
-    const itemService = new ItemService(repo);
+    const itemService = new ItemService(getRepo());
     const orgContext = c.get('orgContext' as never) as OrgContext;
+    const userClaims = c.get('userClaims' as never) as UserClaims | undefined;
     const id = parseInt(c.req.param('id'));
 
     try {
@@ -61,7 +65,7 @@ export function createItemRoutes(repo: Repository) {
         return c.json({ error: 'Item not found' }, 404);
       }
 
-      return c.html(<Detail item={item} />);
+      return c.html(<Detail item={item} userEmail={userClaims?.email} />);
     } catch (error) {
       console.error('Error fetching item:', error);
       return c.json({ error: 'Failed to fetch item' }, 500);
@@ -69,8 +73,9 @@ export function createItemRoutes(repo: Repository) {
   });
 
   router.get('/:id/edit', async (c) => {
-    const itemService = new ItemService(repo);
+    const itemService = new ItemService(getRepo());
     const orgContext = c.get('orgContext' as never) as OrgContext;
+    const userClaims = c.get('userClaims' as never) as UserClaims | undefined;
     const id = parseInt(c.req.param('id'));
 
     try {
@@ -79,7 +84,7 @@ export function createItemRoutes(repo: Repository) {
         return c.json({ error: 'Item not found' }, 404);
       }
 
-      return c.html(<Form item={item} isEdit={true} />);
+      return c.html(<Form item={item} isEdit={true} userEmail={userClaims?.email} />);
     } catch (error) {
       console.error('Error fetching item:', error);
       return c.json({ error: 'Failed to fetch item' }, 500);
@@ -87,7 +92,7 @@ export function createItemRoutes(repo: Repository) {
   });
 
   router.post('/:id', async (c) => {
-    const itemService = new ItemService(repo);
+    const itemService = new ItemService(getRepo());
     const orgContext = c.get('orgContext' as never) as OrgContext;
     const id = parseInt(c.req.param('id'));
 
@@ -116,7 +121,7 @@ export function createItemRoutes(repo: Repository) {
   });
 
   router.delete('/:id', async (c) => {
-    const itemService = new ItemService(repo);
+    const itemService = new ItemService(getRepo());
     const orgContext = c.get('orgContext' as never) as OrgContext;
     const id = parseInt(c.req.param('id'));
 

@@ -1,4 +1,5 @@
 import * as cdk from "aws-cdk-lib";
+import * as nodejsLambda from "aws-cdk-lib/aws-lambda-nodejs";
 import * as s3deploy from "aws-cdk-lib/aws-s3-deployment";
 import * as fs from "node:fs";
 import * as nodePath from "node:path";
@@ -8,7 +9,7 @@ import { RustLambdaFunctionBuilder } from "../../constructs/lambda/rust-lambda-f
 import { GoLambdaFunctionBuilder } from "../../constructs/lambda/go-lambda-function-builder";
 import { NodeLambdaFunctionBuilder } from "../../constructs/lambda/node-lambda-function-builder";
 import { Environment } from "../../types/environment";
-import { SHARED_PATH } from "../../utils/constants";
+import { SHARED_PATH, TS_APP_PATH } from "../../utils/constants";
 
 export interface AppStackProps extends cdk.StackProps {
     environment: Environment;
@@ -299,9 +300,11 @@ export class AppStack extends cdk.Stack {
         const commonEnvVars = {
             COGNITO_USER_POOL_ID: cognitoUserPool.userPoolId,
             COGNITO_CLIENT_ID: cognitoUserPoolClient.userPoolClientId,
+            COGNITO_CLIENT_SECRET:
+                cognitoUserPoolClient.userPoolClientSecret.unsafeUnwrap(),
             COGNITO_DOMAIN: cognitoDomain
-                ? cognitoDomain.baseUrl().replace("https://", "")
-                : `auth.${fullDomainName}`,
+                ? cognitoDomain.baseUrl()
+                : `https://auth.${fullDomainName}`,
             COGNITO_REDIRECT_URI: `https://${fullDomainName}/auth/callback`,
             COGNITO_LOGOUT_URI: `https://${fullDomainName}`,
             COGNITO_REGION: this.region,
@@ -401,8 +404,29 @@ export class AppStack extends cdk.Stack {
                     },
                 )
                     .withLogGroup()
-                    .withEntry("app")
+                    .withEntry("src", undefined, "index.tsx")
                     .withHandler("handler")
+                    .withBundling({
+                        format: nodejsLambda.OutputFormat.ESM,
+                        mainFields: ["module", "main"],
+                        banner:
+                            'import { createRequire } from "module"; const require = createRequire(import.meta.url);',
+                        tsconfig: nodePath.join(TS_APP_PATH, "tsconfig.json"),
+                        // Mark @libsql/client as external (esbuild prefix-matches all subpaths
+                        // including /web). Install the package in afterBundling so the pure-JS
+                        // web client is available at runtime. No Docker needed.
+                        externalModules: ["@libsql/client"],
+                        commandHooks: {
+                            beforeBundling: () => [],
+                            beforeInstall: () => [],
+                            afterBundling: (
+                                _inputDir: string,
+                                outputDir: string,
+                            ) => [
+                                `cd "${outputDir}" && npm init -y --silent 2>/dev/null && npm install @libsql/client --omit=dev --no-package-lock`,
+                            ],
+                        },
+                    })
                     .withSecret(dbSecret, "DB_SECRET_NAME")
                     .withBucket(mediaBucket, "MEDIA_BUCKET_NAME")
                     .withDuration(cdk.Duration.seconds(30))

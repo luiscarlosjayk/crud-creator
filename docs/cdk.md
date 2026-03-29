@@ -110,12 +110,12 @@ Database credentials (for remote Turso) are stored in Secrets Manager:
 
 ```json
 {
-  "db_sync_url": "libsql://mydb-myorg.turso.io",
-  "db_auth_token": "eyJhbGc..."
+  "db_url": "libsql://mydb-myorg.turso.io",
+  "db_token": "eyJhbGc..."
 }
 ```
 
-Lambda retrieves via `DB_SECRET_NAME` environment variable on startup. For local dev, credentials come from `.env`.
+Lambda retrieves via `DB_SECRET_NAME` environment variable on startup. The TypeScript flavor reads these fields from Secrets Manager using `@aws-sdk/client-secrets-manager` and passes them to `@libsql/client/web`. For local dev, credentials come from `.env` (`TURSO_CONNECTION_URL`, `TURSO_AUTH_TOKEN`).
 
 ### Lambda Function
 
@@ -235,26 +235,28 @@ Before first deploy:
    cd typescript && npm run build-lambda && cd ..
    ```
 
-### Deployment Steps
+### First-Time Deployment (Two Stages)
+
+The first deploy to a new environment requires two stages because Cognito custom domains need the ACM certificate to be fully validated before they can be created:
 
 ```bash
-# From cdk/ directory
-cd cdk
+cd cdk && npm install && npm run build
 
-# Install CDK dependencies
-npm install
+# Stage 1: Deploy without Cognito domain (creates cert, infra, Lambda, CloudFront)
+npm run cdk:deploy -- --context skipCognitoDomain=true [--profile <aws-profile>]
 
-# Synthesize CloudFormation template (no changes to AWS yet)
-cdk synth
+# Stage 2: Add Cognito domain, managed login branding, auth DNS record
+npm run cdk:deploy [-- --profile <aws-profile>]
+```
 
-# Review changes
-cdk diff
+The `skipCognitoDomain` context variable is checked in the stack via `this.node.tryGetContext("skipCognitoDomain")`.
 
-# Deploy (will prompt for confirmation)
-cdk deploy
+### Subsequent Deployments
 
-# Or deploy multiple stacks
-cdk deploy '*'
+After the first two-stage deploy, a single command is sufficient:
+
+```bash
+cd cdk && npm run build && npm run cdk:deploy [-- --profile <aws-profile>]
 ```
 
 ### Post-Deployment
@@ -262,11 +264,11 @@ cdk deploy '*'
 1. **Wait for certificate validation** (~5 minutes)
    - ACM certificate is validated via DNS CNAME automatically
 
-2. **Add Turso credentials to Secrets Manager** (if using remote DB)
+2. **Update Turso credentials in Secrets Manager** (CDK creates the secret with placeholder values)
    ```bash
-   aws secretsmanager create-secret \
-     --name myorg-myapp-dev-db \
-     --secret-string '{"db_sync_url":"...", "db_auth_token":"..."}'
+   aws secretsmanager update-secret \
+     --secret-id myorg-myapp-dev-db-secret \
+     --secret-string '{"db_url":"libsql://mydb-myorg.turso.io", "db_token":"eyJhbGc..."}'
    ```
 
 3. **Create first Cognito user**
@@ -357,7 +359,7 @@ LOG_LEVEL=debug|info                # From config.logLevel
 COGNITO_USER_POOL_ID=us-east-1_xxx  # Automatically set
 COGNITO_CLIENT_ID=xxx               # Automatically set
 COGNITO_CLIENT_SECRET=xxx           # Automatically set
-COGNITO_DOMAIN=xxx.auth.us-east-1.amazoncognito.com # Auto-generated
+COGNITO_DOMAIN=https://auth.myappdev.example.com    # Full URL with https://
 COGNITO_REGION=us-east-1            # From config.region
 COGNITO_REDIRECT_URI=https://myappdev.example.com/auth/callback # Auto-generated
 COGNITO_LOGOUT_URI=https://myappdev.example.com
@@ -437,25 +439,22 @@ export class GoLambdaFunctionBuilder extends LambdaFunctionBuilderBase {
 
 ### NodeLambdaFunctionBuilder
 
-Uses `aws-cdk-lib` NodejsFunction with esbuild. No Web Adapter needed (Hono handles Lambda natively):
+Uses `aws-cdk-lib` NodejsFunction with esbuild. No Web Adapter needed (Hono handles Lambda natively).
+
+The TypeScript flavor uses `@libsql/client/web` (pure JS HTTP client) for the Turso database, which eliminates all native binding/cross-platform issues. The bundling config marks `@libsql/client` as external and installs it via `afterBundling` so the `/web` subpath is available at runtime:
 
 ```typescript
-export class NodeLambdaFunctionBuilder extends LambdaFunctionBuilderBase {
-  build(scope: Construct, props: BuilderProps) {
-    return new lambda_nodejs.NodejsFunction(this, 'Function', {
-      entry: '../typescript/src/index.ts',
-      handler: 'handler',
-      runtime: lambda.Runtime.NODEJS_22_X,
-      architecture: lambda.Architecture.ARM_64,
-      bundling: {
-        minify: true,
-        sourceMap: false,
-        externalModules: [],
-      },
-      environment: { ...props.environment },
-    });
-  }
-}
+.withBundling({
+    format: nodejsLambda.OutputFormat.ESM,
+    mainFields: ["module", "main"],
+    banner: 'import { createRequire } from "module"; const require = createRequire(import.meta.url);',
+    externalModules: ["@libsql/client"],
+    commandHooks: {
+        afterBundling: (_inputDir, outputDir) => [
+            `cd "${outputDir}" && npm init -y --silent 2>/dev/null && npm install @libsql/client --omit=dev --no-package-lock`,
+        ],
+    },
+})
 ```
 
 ## Destroying Your Stack

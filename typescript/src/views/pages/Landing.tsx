@@ -1,7 +1,13 @@
 import type { FC } from 'hono/jsx';
 import { Head } from '../layout/Head';
 
-export const Landing: FC = () => (
+interface LandingProps {
+  user?: {
+    email: string;
+  };
+}
+
+export const Landing: FC<LandingProps> = ({ user }) => (
   <html lang="en">
     <Head title="Welcome" />
     <body class="bg-slate-950 text-white min-h-screen antialiased">
@@ -18,7 +24,18 @@ export const Landing: FC = () => (
           </div>
           <div class="flex items-center gap-4">
             <a href="/health" class="text-sm text-slate-400 hover:text-white transition-colors">Health</a>
-            <a href="/auth/login" class="text-sm px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">Sign In</a>
+            {user ? (
+              <>
+                <span class="text-sm text-slate-400">{user.email}</span>
+                <a href="/auth/logout" class="text-sm px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">
+                  Sign Out
+                </a>
+              </>
+            ) : (
+              <a href="/auth/login" class="text-sm px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">
+                Sign In
+              </a>
+            )}
           </div>
         </nav>
 

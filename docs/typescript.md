@@ -8,7 +8,7 @@ The TypeScript flavor uses:
 
 - **Hono** — Lightweight web framework with first-class Lambda support
 - **Hono JSX** — Server-side JSX for HTML rendering (no client-side React)
-- **@libsql/client** — Turso client for SQLite (browser/Node.js compatible)
+- **@libsql/client** — Turso client for SQLite (`/web` subpath for Lambda, native for local dev)
 - **jose** — JWT validation and JWKS handling
 - **tsx** — TypeScript runtime for development with hot-reload
 - Node.js 22+ for the runtime
@@ -582,11 +582,10 @@ APP_ENV=local
 APP_PORT=5173
 LOG_LEVEL=debug
 
-# Database
-DATABASE_PATH=app.db
-# For remote Turso (production):
-# DB_SYNC_URL=libsql://...
-# DB_AUTH_TOKEN=...
+# Database (local dev uses file, Lambda reads from Secrets Manager)
+TURSO_CONNECTION_URL=file:./app.db
+TURSO_AUTH_TOKEN=
+# Lambda uses DB_SECRET_NAME env var to read {db_url, db_token} from Secrets Manager
 
 # Cognito
 COGNITO_USER_POOL_ID=us-east-1_xxx
@@ -602,21 +601,7 @@ COGNITO_REGION=us-east-1
 # MEDIA_BUCKET_NAME=...
 ```
 
-Load in your app:
-
-```typescript
-import { config } from 'dotenv';
-
-config();
-
-const dbPath = process.env.DATABASE_PATH || 'app.db';
-const cognitoSettings = {
-  clientId: process.env.COGNITO_CLIENT_ID!,
-  clientSecret: process.env.COGNITO_CLIENT_SECRET!,
-  domain: process.env.COGNITO_DOMAIN!,
-  // ...
-};
-```
+Environment variables are loaded via Node.js native `--env-file=.env` flag (no dotenv dependency). On Lambda, Cognito and DB variables are injected automatically by CDK.
 
 ## Building and Deployment
 

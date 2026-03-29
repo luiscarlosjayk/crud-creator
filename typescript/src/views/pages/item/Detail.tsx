@@ -4,10 +4,11 @@ import type { Item } from '../../../domain/entities/item';
 
 interface DetailProps {
   item: Item;
+  userEmail?: string;
 }
 
-export const Detail: FC<DetailProps> = ({ item }) => (
-  <Dashboard title={item.name}>
+export const Detail: FC<DetailProps> = ({ item, userEmail }) => (
+  <Dashboard title={item.name} userEmail={userEmail}>
     <div class="max-w-2xl">
       <div class="bg-white rounded-lg shadow p-8">
         <div class="mb-6">
