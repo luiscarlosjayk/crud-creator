@@ -12,6 +12,30 @@ Deploy the crud-creator application to AWS using the CDK stack. This runs in a s
 
 `$ARGUMENTS` is an optional environment name. Defaults to `dev` if not provided.
 
+## Setup: AWS Profile
+
+Before deploying, check if a local AWS profile is already configured for this project:
+
+1. Read `.claude/deploy-config.local.json` if it exists. It has the format:
+   ```json
+   { "awsProfile": "my-profile" }
+   ```
+
+2. If the file does **not** exist, ask the user:
+   > Do you want to use a specific AWS CLI profile for deployments? (yes/no)
+
+   - If **yes**, ask: *Which profile?* and store it:
+     ```json
+     { "awsProfile": "<user-provided-profile>" }
+     ```
+     Write this to `.claude/deploy-config.local.json`.
+
+   - If **no**, write `{ "awsProfile": null }` to `.claude/deploy-config.local.json` (uses default credentials).
+
+3. **This file must NEVER be committed** — it is gitignored via `.gitignore` and contains user-specific configuration.
+
+4. If a profile is configured, **all AWS and CDK commands** in this skill must include `--profile {awsProfile}`. For CDK commands, append it after `--`: e.g., `npx cdk deploy --require-approval never --profile {awsProfile}`.
+
 ## Pre-flight
 
 **IMPORTANT**: Before spawning the agent, warn the user:
@@ -24,13 +48,24 @@ Only proceed if the user confirms.
 
 **You MUST use the Agent tool** to spawn a sub-agent for this task. CDK deployment streams CloudFormation events for 5-15 minutes and would flood the main conversation context.
 
-Spawn the agent with this prompt (fill in the env):
+Pass the resolved `awsProfile` (or null) to the sub-agent prompt.
+
+Spawn the agent with this prompt (fill in the env and profile):
 
 ---
 
 You are deploying the crud-creator application to AWS using the CDK stack.
 
 **Environment**: {env}
+**AWS Profile**: {awsProfile or "default (no --profile flag)"}
+
+### AWS Profile
+
+If an AWS profile was specified, **every AWS CLI and CDK command** must include `--profile {awsProfile}`. Examples:
+- `aws sts get-caller-identity --profile {awsProfile}`
+- `npx cdk deploy --require-approval never --profile {awsProfile}`
+
+If no profile was specified (null), do not pass `--profile`.
 
 ### CDK expertise
 
@@ -44,7 +79,7 @@ Reference: https://docs.aws.amazon.com/cdk/api/v2/docs/aws-construct-library.htm
 
 1. **Check prerequisites**:
    - Verify `cdk/` directory exists
-   - Check that AWS credentials are configured (`aws sts get-caller-identity`)
+   - Check that AWS credentials are configured (`aws sts get-caller-identity [--profile {awsProfile}]`)
    - Read `cdk/lib/config/environments/{env}.ts` to confirm the environment config exists
 
 2. **Build**:
@@ -55,16 +90,12 @@ Reference: https://docs.aws.amazon.com/cdk/api/v2/docs/aws-construct-library.htm
 
 3. **Deploy**:
    ```bash
-   cd cdk && npx cdk deploy --require-approval never 2>&1
+   cd cdk && npx cdk deploy --require-approval never [--profile {awsProfile}] 2>&1
    ```
    Use a timeout of 600000ms (10 minutes) for this command.
 
 4. **Extract outputs**:
-   If deployment succeeds, run:
-   ```bash
-   cd cdk && npx cdk metadata 2>&1
-   ```
-   Or parse the deploy output for stack outputs (CloudFront URL, Cognito User Pool ID, etc.)
+   If deployment succeeds, parse the deploy output for stack outputs (CloudFront URL, Cognito User Pool ID, etc.)
 
 ### Error handling
 
@@ -79,6 +110,7 @@ If deployment fails:
 Return a concise summary:
 - **Status**: Success / Failed
 - **Environment**: {env}
+- **AWS Profile**: {awsProfile or "default"}
 - **Stack outputs** (if successful):
   - CloudFront URL
   - Cognito User Pool ID
