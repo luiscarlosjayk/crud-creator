@@ -158,8 +158,9 @@ Custom skills available in this project (defined in `.claude/skills/`):
 | `/build-assets [flavor]` | Compile shared TailwindCSS and Alpine.js into a flavor's `assets/` directory |
 | `/fix-flavor <flavor>` | Build a flavor, auto-fix errors until clean (runs in sub-agent) |
 | `/deploy [env]` | Deploy to AWS via CDK, defaults to dev (runs in sub-agent with CDK expertise) |
+| `/update-deps <target>` | Update dependencies to latest, audit for vulnerabilities, verify build (runs in sub-agent) |
 
-Flavor values: `rust`, `go`, `typescript`
+Flavor values: `rust`, `go`, `typescript`. Target values for `/update-deps`: `rust`, `go`, `typescript`, `cdk`, `all`.
 
 ### Sub-agent patterns
 

@@ -111,8 +111,9 @@ This project includes custom [Claude Code](https://claude.ai/claude-code) skills
 | `/build-assets [flavor]` | Compile shared CSS/JS into a flavor's `assets/` directory |
 | `/fix-flavor <flavor>` | Build a flavor, auto-fix errors until it compiles clean |
 | `/deploy [env]` | Deploy to AWS via CDK (defaults to dev environment) |
+| `/update-deps <target>` | Update dependencies, audit vulnerabilities, verify build |
 
-Flavor values: `rust`, `go`, `typescript`. Skills are defined in [`.claude/skills/`](.claude/skills/).
+Flavor values: `rust`, `go`, `typescript`. Target values for `/update-deps`: `rust`, `go`, `typescript`, `cdk`, `all`. Skills are defined in [`.claude/skills/`](.claude/skills/).
 
 ## After Cloning
 
