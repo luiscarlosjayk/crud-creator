@@ -218,6 +218,6 @@ MIT
 
 If you build something with crud-creator, a mention would be appreciated! Something like:
 
-> Built with [crud-creator](https://github.com/luiscarlosjayk/crud-creator) by [Luis Carlos](https://github.com/luiscarlosjayk)
+> Built with [crud-creator](https://github.com/luiscarlosjayk/crud-creator) by [Luis Carlos Osorio Jayk](https://github.com/luiscarlosjayk)
 
 This is not a license requirement — just a friendly ask.
