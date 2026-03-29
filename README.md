@@ -189,6 +189,35 @@ Sweet spot: **10-1,000 concurrent users**, ~$1-200/month. Default Lambda concurr
 
 The service layer (CRUD operations) is decoupled from the framework — swap the DB adapter and deployment target without rewriting business logic. The graph DB pattern (`nodes`/`edges` tables) ports directly to Postgres with JSONB columns.
 
+### Database Alternatives
+
+The graph DB pattern (`nodes`/`edges` + JSONB) is database-agnostic. Any database with JSON support can run it.
+
+**Drop-in replacements** (same schema, swap the driver):
+
+| Database | Migration Effort | Write Throughput | Best For |
+|----------|-----------------|------------------|----------|
+| **Neon** | Low — driver swap | 1K-5K w/s | Serverless Postgres, scales to zero, no VPC needed |
+| **Supabase** | Low (DB) / High (+ auth) | 1K-5K w/s | Replace both Turso and Cognito in one move |
+| **CockroachDB** | Low — Postgres-compatible | 2K-10K w/s | Multi-region, globally distributed writes |
+
+**Requires data model redesign:**
+
+| Database | Migration Effort | Write Throughput | Best For |
+|----------|-----------------|------------------|----------|
+| **SurrealDB** | Medium — native graph | 500-2K w/s | Our `nodes`/`edges` pattern becomes first-class (`RELATE`, `->`, `<-`) |
+| **DynamoDB** | High — single-table design | 10K+ w/s | Massive scale, pay-per-request, no SQL |
+
+For Postgres-based options (Neon, Supabase, CockroachDB), the migration is ~200 lines per flavor: rewrite the Repository implementation, change `json_extract` → `->>` and `json_set` → `jsonb_set`. Schema stays identical.
+
 ## License
 
 MIT
+
+## Attribution
+
+If you build something with crud-creator, a mention would be appreciated! Something like:
+
+> Built with [crud-creator](https://github.com/luiscarlosjayk/crud-creator) by [Luis Carlos](https://github.com/luiscarlosjayk)
+
+This is not a license requirement — just a friendly ask.
