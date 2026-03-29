@@ -146,3 +146,23 @@ Environment variables (all flavors use the same set):
 ## Port
 
 All flavors listen on port **5173** for consistency with Cognito redirect URIs.
+
+## Claude Code Skills
+
+Custom skills available in this project (defined in `.claude/skills/`):
+
+| Command | Description |
+|---------|-------------|
+| `/run-flavor <flavor>` | Build and start a flavor's dev server, validate via health check and screenshot |
+| `/add-entity <Name> [flavor]` | Scaffold a new CRUD entity following the Item pattern (all 7 steps) |
+| `/build-assets [flavor]` | Compile shared TailwindCSS and Alpine.js into a flavor's `assets/` directory |
+| `/fix-flavor <flavor>` | Build a flavor, auto-fix errors until clean (runs in sub-agent) |
+| `/deploy [env]` | Deploy to AWS via CDK, defaults to dev (runs in sub-agent with CDK expertise) |
+
+Flavor values: `rust`, `go`, `typescript`
+
+### Sub-agent patterns
+
+- `/fix-flavor` and `/deploy` use sub-agents to protect the main conversation from verbose build/deploy output. Only a concise summary is returned.
+- When working across multiple flavors (e.g., adding an entity to all three), launch parallel agents per flavor using `isolation: "worktree"` for independent work.
+- Use the `Explore` agent for cross-flavor searches (e.g., "how does auth work across all flavors").

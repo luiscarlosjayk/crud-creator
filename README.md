@@ -100,6 +100,20 @@ crud-creator/
 
 **TypeScript** — Fastest development velocity. Hono's JSX feels familiar to React developers. Largest ecosystem. Native Lambda support (no Web Adapter layer needed).
 
+## Claude Code Skills
+
+This project includes custom [Claude Code](https://claude.ai/claude-code) skills for common development workflows:
+
+| Command | Description |
+|---------|-------------|
+| `/run-flavor <flavor>` | Build and start a flavor's dev server, validate it works |
+| `/add-entity <Name> [flavor]` | Scaffold a new CRUD entity following the Item pattern |
+| `/build-assets [flavor]` | Compile shared CSS/JS into a flavor's `assets/` directory |
+| `/fix-flavor <flavor>` | Build a flavor, auto-fix errors until it compiles clean |
+| `/deploy [env]` | Deploy to AWS via CDK (defaults to dev environment) |
+
+Flavor values: `rust`, `go`, `typescript`. Skills are defined in [`.claude/skills/`](.claude/skills/).
+
 ## After Cloning
 
 1. Delete the flavor directories you won't use
