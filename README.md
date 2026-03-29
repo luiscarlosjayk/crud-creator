@@ -152,6 +152,43 @@ Lambda <-- Cognito (JWT validation)
 
 The custom domain via Route53 is created upfront, which breaks the circular dependency between CloudFront, Lambda Function URL, and Cognito's redirect URIs — enabling single-step deployment.
 
+## Scaling Considerations
+
+This architecture (monolith-on-Lambda + Turso/SQLite) is optimized for **low-to-medium traffic apps** — internal tools, SaaS MVPs, admin panels, content sites. Here's what to expect and when to consider migrating.
+
+### Current Architecture: Lambda + Turso
+
+| | Rust | Go | TypeScript |
+|---|---|---|---|
+| **Binary size** | ~8-15 MB | ~15-25 MB | ~5-10 MB |
+| **Cold start (512MB)** | ~80-150ms | ~100-200ms | ~300-600ms |
+| **Warm response** | ~1-5ms | ~1-5ms | ~2-10ms |
+
+Sweet spot: **10-1,000 concurrent users**, ~$1-200/month. Default Lambda concurrency limit is 1,000 (can be raised to 10,000+).
+
+**Bottleneck**: Turso's single-writer model. At ~100+ concurrent writes/sec, expect queuing. Cold starts add ~50-100ms for remote DB connection setup.
+
+### Migration Paths
+
+| Target | What Changes | Cold Start | Write Throughput | Cost at 1K users |
+|--------|-------------|------------|------------------|-------------------|
+| **Lambda + RDS** | Swap libsql for Postgres driver. Add RDS Proxy for connection pooling. | +50-100ms (VPC) | ~1,000-5,000 w/s | ~$50-150/mo |
+| **Lambda + DynamoDB** | Replace SimpleGraph with single-table design. Lose SQL flexibility. | No change | ~10,000+ w/s | ~$20-100/mo |
+| **EC2/ECS Fargate** | Remove Lambda adapter, run as regular HTTP server. | None (always-on) | Limited by DB | ~$30-100/mo (Fargate) |
+| **Fargate + RDS** | Best of both: no cold starts, full SQL, connection pooling. | None | ~5,000+ w/s | ~$80-200/mo |
+
+### When to Migrate
+
+| Signal | Recommendation |
+|--------|---------------|
+| Cold starts matter (p99 latency SLA) | Enable **provisioned concurrency** first ($$$), then consider Fargate |
+| Write-heavy (>100 w/s sustained) | Move to **RDS Postgres** or **DynamoDB** |
+| >10,000 concurrent users | Move to **Fargate + RDS** |
+| Need WebSockets / streaming | Move to **Fargate** or **API Gateway WebSocket** |
+| Binary > 50MB (many entities) | Split into microservices or move to Fargate |
+
+The service layer (CRUD operations) is decoupled from the framework — swap the DB adapter and deployment target without rewriting business logic. The graph DB pattern (`nodes`/`edges` tables) ports directly to Postgres with JSONB columns.
+
 ## License
 
 MIT
