@@ -80,7 +80,7 @@ The Go flavor uses `go-libsql` which requires CGO. CGO dynamically links against
 - Do NOT use Debian/Ubuntu-based build images (e.g., `golang:bookworm`) — their glibc is too new
 
 ### Function Name Collisions
-When switching between language builders (e.g., Rust → Go → TypeScript), do NOT set explicit `functionName` on Lambda builders. Let CloudFormation auto-generate names to avoid update conflicts.
+When switching between flavor builders (e.g., Rust → Go → TypeScript), do NOT set explicit `functionName` on Lambda builders. Let CloudFormation auto-generate names to avoid update conflicts.
 
 ## Error Handling
 

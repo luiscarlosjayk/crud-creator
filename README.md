@@ -13,9 +13,11 @@ A production-ready monorepo template for building full-stack serverless web appl
 | **Lambda** | Web Adapter | Web Adapter (Docker) | Native adapter |
 | **Hot Reload** | bacon | air | tsx --watch |
 
-| Rust | Go | TypeScript |
-|:---:|:---:|:---:|
-| ![Rust flavor](docs/assets/landing-rust.png) | ![Go flavor](docs/assets/landing-go.png) | ![TypeScript flavor](docs/assets/landing-typescript.png) |
+<p align="center">
+  <img src="docs/assets/landing-rust.png" alt="Rust flavor" width="32%">
+  <img src="docs/assets/landing-go.png" alt="Go flavor" width="32%">
+  <img src="docs/assets/landing-typescript.png" alt="TypeScript flavor" width="32%">
+</p>
 
 ## What's Included
 
@@ -57,7 +59,7 @@ Open http://localhost:5173 — you'll see the landing page, and authenticated ro
 ## Deploying to AWS
 
 ```bash
-# 1. Configure your app name, domain, and language
+# 1. Configure your app name, domain, and flavor
 $EDITOR cdk/lib/config/environments/dev.ts
 
 # 2. First-time deploy (two stages — Cognito domain needs cert validated first)
@@ -80,7 +82,7 @@ Detailed guides for each part of the project:
 - **[Rust Flavor](docs/rust.md)** — Axum + Maud + libsql. Workspace structure, adding entities, Maud templates, Axum middleware.
 - **[Go Flavor](docs/go.md)** — Chi + Templ + go-libsql. Project layout, Templ templates, CGO build requirements, air hot-reload.
 - **[TypeScript Flavor](docs/typescript.md)** — Hono + JSX + @libsql/client. Hono routing, JSX components, native Lambda adapter.
-- **[CDK & Infrastructure](docs/cdk.md)** — Shared AWS CDK stack, language-specific Lambda builders, Cognito setup, CloudFront, deployment.
+- **[CDK & Infrastructure](docs/cdk.md)** — Shared AWS CDK stack, flavor-specific Lambda builders, Cognito setup, CloudFront, deployment.
 - **[Graph Database](docs/graph-database.md)** — The SimpleGraph pattern, nodes/edges schema, adding entities, traversal queries.
 - **[Authentication](docs/authentication.md)** — Cognito OAuth2 flow, JWT/JWKS validation, multi-tenancy via groups, adding to a new flavor.
 
@@ -90,7 +92,7 @@ Detailed guides for each part of the project:
 crud-creator/
 ├── .claude/                # Claude Code project context and rules
 ├── cdk/                    # Shared AWS CDK (always TypeScript)
-│   ├── lib/stacks/app/     # Main stack (language-aware)
+│   ├── lib/stacks/app/     # Main stack (flavor-aware)
 │   ├── lib/constructs/     # Lambda builders (Rust, Go, Node)
 │   └── lib/config/         # Per-environment config
 ├── shared/                 # Assets shared across all flavors
@@ -130,7 +132,7 @@ Flavor values: `rust`, `go`, `typescript`. Target values for `/update-deps`: `ru
 ## After Cloning
 
 1. Delete the flavor directories you won't use
-2. Update `cdk/lib/config/environments/dev.ts` with your app name, domain, and language
+2. Update `cdk/lib/config/environments/dev.ts` with your app name, domain, and flavor
 3. Find-and-replace "crud-creator" with your project name
 4. Replace `shared/cognito/logo.svg` with your logo
 5. Update email templates in `shared/emails/`

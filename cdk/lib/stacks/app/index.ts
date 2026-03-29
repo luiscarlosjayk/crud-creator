@@ -315,7 +315,7 @@ export class AppStack extends cdk.Stack {
             APP_ENV: environment.envName,
         };
 
-        switch (environment.language) {
+        switch (environment.flavor) {
             case "rust":
                 appLambda = new RustLambdaFunctionBuilder(
                     this,
@@ -470,7 +470,7 @@ export class AppStack extends cdk.Stack {
                 break;
 
             default:
-                throw new Error(`Unsupported language: ${environment.language}`);
+                throw new Error(`Unsupported flavor: ${environment.flavor}`);
         }
 
         const appLambdaFunctionUrl = appLambda.addFunctionUrl({

@@ -186,7 +186,7 @@ Public paths use exact match for `/` and `/health`, prefix match for `/auth/` an
 ### CDK
 - `@aws-cdk/aws-lambda-go-alpha` is experimental (breaking changes possible)
 - `cargo-lambda-cdk` for Rust Lambda builds
-- Language selected via `environment.language` in config
+- Flavor selected via `environment.flavor` in config
 
 ## Configuration
 
@@ -213,15 +213,27 @@ Custom skills available in this project (defined in `.claude/skills/`):
 | `/fix-flavor <flavor>` | Build a flavor, auto-fix errors until clean (runs in sub-agent) |
 | `/deploy [env]` | Deploy to AWS via CDK, defaults to dev (delegates to `cdk-deployer` agent) |
 | `/update-deps <target>` | Update dependencies to latest, audit for vulnerabilities, verify build (runs in sub-agent) |
+| `/sync-flavors <flavor>` | Sync changes from one flavor to the other two (delegates to `flavor-syncer` agent) |
 
 Flavor values: `rust`, `go`, `typescript`. Target values for `/update-deps`: `rust`, `go`, `typescript`, `cdk`, `all`.
+
+### Rules
+
+Contextual rules in `.claude/rules/` are auto-loaded based on file globs:
+- **`rust.md`** — Axum, Maud, libsql patterns (triggered by `rust/**`)
+- **`go.md`** — Chi, Templ, go-libsql patterns (triggered by `go/**`)
+- **`typescript.md`** — Hono, JSX, @libsql/client patterns (triggered by `typescript/**`)
+- **`cdk.md`** — CDK infrastructure patterns (triggered by `cdk/**`)
+- **`entity.md`** — Graph DB entity/edge patterns, SimpleGraph interface, CRUD route conventions (triggered by `*/domain/**`)
+- **`flavor-context.md`** — Cross-flavor consistency checks, file naming conventions, build commands (triggered by `rust/**`, `go/**`, `typescript/**`)
 
 ### Agents and sub-agent patterns
 
 Dedicated agents live in `.claude/agents/`:
-- **`cdk-deployer`** — Handles CDK deployments on `model: sonnet` (cheaper than opus for CLI tasks). Used by the `/deploy` skill and can also be launched directly.
+- **`cdk-deployer`** — Handles CDK deployments on `model: sonnet` (cheaper than opus for CLI tasks). Used by the `/deploy` skill.
+- **`flavor-syncer`** — Propagates changes from one flavor to the other two on `model: sonnet`. Used by the `/sync-flavors` skill.
 
 Sub-agent patterns:
-- `/fix-flavor` and `/deploy` use sub-agents to protect the main conversation from verbose build/deploy output. Only a concise summary is returned.
+- `/fix-flavor`, `/deploy`, and `/sync-flavors` use sub-agents to protect the main conversation from verbose output. Only a concise summary is returned.
 - When working across multiple flavors (e.g., adding an entity to all three), launch parallel agents per flavor using `isolation: "worktree"` for independent work.
 - Use the `Explore` agent for cross-flavor searches (e.g., "how does auth work across all flavors").

@@ -6,11 +6,11 @@ globs: ["cdk/**"]
 # CDK Rules
 
 ## Structure
-- CDK is always TypeScript regardless of the app language
-- Language selection via `environment.language` field in config
+- CDK is always TypeScript regardless of the app flavor
+- Flavor selection via `environment.flavor` field in config
 - Lambda builders inherit from `LambdaFunctionBuilder` base class
 
-## Language-Specific Builders
+## Flavor-Specific Builders
 - **Rust**: `RustLambdaFunctionBuilder` using `cargo-lambda-cdk`. Lambda Web Adapter layer. Runtime: `PROVIDED_AL2023`.
 - **Go**: `GoLambdaFunctionBuilder` using `@aws-cdk/aws-lambda-go-alpha`. Lambda Web Adapter layer. Runtime: `PROVIDED_AL2023`. Docker bundling via `go-bundling.Dockerfile` (Amazon Linux 2023) for CGO/glibc compatibility.
 - **TypeScript**: `NodeLambdaFunctionBuilder` using `aws-lambda-nodejs`. No Web Adapter layer.
@@ -22,7 +22,7 @@ The Go flavor uses `go-libsql` which requires CGO. CGO dynamically links against
 - Do NOT use Debian/Ubuntu build images — they ship newer glibc that is incompatible with Lambda.
 
 ## Function Name
-Do NOT set explicit `functionName` on Lambda builders. Let CloudFormation auto-generate names. Hardcoded names cause collisions when switching between language builders (e.g., Rust → Go) because different CDK constructs share the same stack.
+Do NOT set explicit `functionName` on Lambda builders. Let CloudFormation auto-generate names. Hardcoded names cause collisions when switching between flavor builders (e.g., Rust → Go) because different CDK constructs share the same stack.
 
 ## Critical: Domain Dependency
 A custom domain via Route53 is required to break the circular dependency:

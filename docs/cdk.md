@@ -16,7 +16,7 @@ The CDK is written in TypeScript and creates a complete, production-ready AWS in
 - **CloudFront Distribution** — CDN with custom domain, caching, routing
 - **S3 Deployment** — Automatic asset uploads
 
-The stack is **parameterized by language** — select Rust, Go, or TypeScript via config, and the CDK automatically uses the correct Lambda builder.
+The stack is **parameterized by flavor** — select Rust, Go, or TypeScript via config, and the CDK automatically uses the correct Lambda builder.
 
 ## Prerequisites
 
@@ -164,7 +164,7 @@ const environment: Environment = {
     orgName: "myorg",              // Your organization name (for naming AWS resources)
     envName: "dev",                // Environment name (dev, staging, prod)
     appName: "myapp",              // Application name
-    language: "rust",              // "rust" | "go" | "typescript"
+    flavor: "rust",                // "rust" | "go" | "typescript"
     region: "us-east-1",           // AWS region
     provisionedConcurrencyEnabled: false, // Lambda provisioned concurrency (for always-hot)
     logLevel: "debug",             // Log level for Lambda
@@ -177,7 +177,7 @@ export default environment;
 
 #### Key Fields Explained
 
-- **`language`** — Changes which Lambda builder is used. Must match your chosen flavor.
+- **`flavor`** — Changes which Lambda builder is used. Must match your chosen flavor directory (`rust/`, `go/`, or `typescript/`).
 - **`domainName`** + **`zoneName`** — Combined form the full domain. Requires pre-existing Route53 zone.
 - **`provisionedConcurrencyEnabled`** — Keep false for dev. Set true for prod to ensure fast cold starts.
 - **`logLevel`** — Passed to Lambda as env var; controls verbosity.
@@ -192,7 +192,7 @@ const environment: Environment = {
     orgName: "myorg",
     envName: "prod",
     appName: "myapp",
-    language: "rust",              // Same language as dev (can't mix in one CDK app)
+    flavor: "rust",                // Same flavor as dev (can't mix in one CDK app)
     region: "us-east-1",
     provisionedConcurrencyEnabled: true,  // Provisioned concurrency for prod
     logLevel: "info",              // Less verbose in production
@@ -221,9 +221,9 @@ Before first deploy:
 
 2. **Set your config** (`cdk/lib/config/environments/dev.ts`)
    - Update `orgName`, `appName`, `domainName`, `zoneName`
-   - Set `language` to your chosen flavor
+   - Set `flavor` to your chosen flavor
 
-3. **Build your app** (language-specific)
+3. **Build your app** (flavor-specific)
    ```bash
    # Rust
    cd rust && cargo lambda build --arm64 && cd ..
